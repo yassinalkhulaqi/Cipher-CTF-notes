@@ -16,6 +16,13 @@ searchable library of offensive-security command snippets. The default frontend 
 **Aurora**, a bundled React interface served locally by Python and opened in a
 native webview or browser.
 
+Everything stays on your machine: the Python core has zero required runtime
+dependencies, the frontend is pre-bundled, and the app makes no outbound requests.
+The v6 program added 25 feature slices on top of the earlier v2-v5 trains, covering
+engagements, findings, evidence, reporting, graph analysis, automation, search,
+portability, security, accessibility, design, sync, integrations, testing, and
+release polish.
+
 ## Table of contents
 
 - [Why RedScribe](#why-redscribe)
@@ -23,7 +30,7 @@ native webview or browser.
 - [Install](#install)
 - [Quick start](#quick-start)
 - [Shortcuts](#shortcuts)
-- [The v4 program](#the-v4-program)
+- [The v6 program](#the-v6-program)
 - [Architecture](#architecture)
 - [Development](#development)
 - [Documentation](#documentation)
@@ -42,12 +49,13 @@ research actually happens:
 - **Notes understand the domain.** A note can carry a target, a status, a
   difficulty, tags, and a captured flag. Templates cover CTF challenges, host
   recon, web assessments, findings, and engagement logs.
-- **Reference material is built in.** Over 70 commands for recon, web, Active
-  Directory, credentials, shells, privesc, pivoting, and CTF tooling are searchable
-  straight from the quick switch.
-- **It grows with a program.** The v2, v3, and v4 delivery trains add first-class
+- **Reference material is built in.** Covered commands for recon, web, Active
+  Directory, credentials, shells, privesc, pivoting, and CTF tooling are
+  searchable straight from the quick switch.
+- **It grows with a program.** The v2-v6 delivery trains add first-class
   engagements, findings, evidence, automation, reporting, graph analysis, a
-  security vault, and accessibility — without breaking the offline core.
+  security vault, accessibility, a design system, sync, integrations, and a
+  self-testing harness without breaking the offline core.
 
 ## Highlights
 
@@ -56,8 +64,9 @@ research actually happens:
 - Hierarchical folders and notes, drag-and-drop organizing, and auto-save.
 - Instant fuzzy jump to notes or folders with `Ctrl+P`, full-text search with
   `Ctrl+Shift+F`, and a quick-capture bar with `Ctrl+Shift+Q`.
-- A universal **capture inbox** that parses raw text, links, snippets, and flags,
-  renders templates, and triages items with a state machine.
+- A universal **capture inbox** that parses raw text, links, snippets, hashes,
+  flags, and credentials, finger-prints duplicates, and triages items with an
+  audited state machine.
 - First-class tags with autocomplete, one-click inspector chips, and a tag explorer
   with live usage counts.
 - Undo trash from the tree, workspace menu, or `Delete` key, with restore from the
@@ -67,12 +76,13 @@ research actually happens:
 
 - Markdown editor with syntax highlighting, split preview with code highlighting,
   optional synchronized scrolling, and find/replace.
-- A **pro block editor** with slash commands, a markdown round-trip codec, a diff
-  gutter, autosave snapshots, and a focus mode.
+- A **pro block editor** with a lossless Markdown round-trip codec, slash
+  commands, block-level diffs, autosave snapshots, and a focus mode.
 - Export a note to Markdown or HTML, or export the whole vault as a browsable HTML
   report.
-- A **report designer** with page layouts, reusable themes, deterministic
-  pagination, cover/TOC/appendix sections, and client-ready exports.
+- A **report studio** with page layouts, reusable themes, deterministic
+  pagination, cover/TOC/appendix sections, and client-ready Markdown and
+  self-contained HTML exports.
 
 ### Analyze & prove
 
@@ -80,34 +90,39 @@ research actually happens:
   one-tap prefix presets. The dashboard spots duplicate flags and notes that are
   done but missing a flag.
 - **CVSS v4 findings**: base, threat, and environmental scoring, severity bands, a
-  lifecycle state machine, remediation tracking, and retest history.
-- An **evidence lab** with hex dumps, strings extraction, hash verification, a
-  chain-of-custody graph, and bundle diffs.
-- A **graph workbench** that maps folder hierarchy and `[[wikilinks]]`, with degree
-  analysis, connected components, shortest paths, deterministic layouts, and
-  filters.
+  lifecycle state machine, remediation tracking, retest history, and dedupe.
+- An **evidence lab** with hex dumps, strings extraction, entropy, type sniffing,
+  hash verification, a hash-chained custody log, and bundle diffs.
+- A **graph workbench** that maps entities and relationships, with degree
+  analysis, components, shortest paths, cycle detection, deterministic layouts,
+  and filters.
 - A **structured query language** with fields, operators, boolean expressions,
   facets, saved searches, and result clustering.
+- A **search index** with positional postings, BM25 ranking, phrases, prefixes,
+  field scopes, facets, and highlighted snippets.
 
 ### Automate & protect
 
 - **Playbook automation** as data only: DAG validation, topological execution,
-  dry-run traces, schedules, and run history. RedScribe never executes user-defined
-  commands.
+  dry-run traces, schedules, and run history. RedScribe never executes
+  user-defined commands.
 - A **security vault** with sealed envelopes, PBKDF2-derived keys, key rotation,
   single-use recovery codes, redaction rules, and privacy modes.
-- A **local API and CLI** for power users, with an additive `/api/v4/*` surface and
-  a stable JSON envelope.
-- Accessibility and i18n: audit rules, RTL layouts, locale catalogs, motion
-  policies, focus rings, an onboarding tour, and three density modes.
+- **Sync and backup** between local replicas with version vectors, conflict
+  resolution strategies, checkpoints, and convergent merges.
+- A **local API and CLI** for power users, with namespaced `/api/v6/*` surfaces
+  and a stable JSON envelope.
+- **Integrations** as inert manifests: capability consent, least-privilege grants,
+  audited handoff, and secret-safe logs.
 
 ### Interface
 
 A responsive React workspace with a real-data dashboard, command palette,
-inspector, snippet library, and warm light or graphite dark themes. Spring-based
-transitions, a sliding selection indicator, animated counters, a reading progress
-bar, view-transition theme changes, and a Motion lab with System, Full, Subtle,
-and Off modes.
+inspector, snippet library, and warm light or graphite dark themes. The v6 design
+system adds derived palettes with WCAG contrast checks, three density modes,
+motion choreography with a reduced-motion policy, RTL-aware layouts, an
+accessibility audit engine, locale catalogs with plural rules, and onboarding,
+skeletons, and empty states.
 
 ## Install
 
@@ -158,7 +173,6 @@ Windows, `~/Library/Application Support/RedScribe` on macOS, and
 | `Ctrl+Shift+A` | Automation |
 | `Ctrl+Shift+R` | Report designer |
 | `Ctrl+Shift+V` | Security vault |
-| `Ctrl+P` | Pin or unpin the current note |
 | `Ctrl+E` | Cycle editor / split / preview |
 | `Ctrl+S` | Save now |
 | `Ctrl+,` | Settings |
@@ -171,53 +185,82 @@ When the editor has focus: `Ctrl+B` bold, `Ctrl+I` italic, `Ctrl+K` inline code,
 `Ctrl+Shift+X` strikethrough, `Tab` / `Shift+Tab` indent, and `Ctrl+Z` / `Ctrl+Y`
 undo and redo. The full list is in [docs/SHORTCUTS.md](docs/SHORTCUTS.md).
 
-## The v4 program
+## The v6 program
 
-v4 extends RedScribe with ten independently delivered feature slices on top of a
-shared platform kernel. Each branch adds substantial, tested code and a real UI.
+v6 is the scale and promotion program: 25 independently delivered slices, each cut
+from the same baseline and merged additively. Every branch ships typed models,
+validated services, tests, a frontend feature, and documentation.
 
-| Branch | Feature |
+| Branch | Delivered |
 | --- | --- |
-| `dev/v4-00-platform-kernel` | Contracts, event bus, schema v6, API v4 envelope, design tokens |
-| `dev/v4-01-capture-inbox` | Capture parsing, templates, triage state machine, inbox UI |
-| `dev/v4-02-finding-cvss-v4` | CVSS v4 scoring, finding lifecycle, remediation, finding studio |
-| `dev/v4-03-evidence-lab` | Hex/strings inspection, hashing, custody graph, lab UI |
-| `dev/v4-04-block-editor-pro` | Block codec, diff, autosave snapshots, pro editor |
-| `dev/v4-05-query-language` | Query parser, facets, saved searches, clustering |
-| `dev/v4-06-playbook-automation` | DAG executor, dry-run trace, schedules, automation UI |
-| `dev/v4-07-report-designer` | Page layouts, themes, pagination, page designer |
-| `dev/v4-08-graph-workbench` | Link analysis, layouts, filters, graph canvas |
-| `dev/v4-09-security-vault` | Sealed envelopes, key rotation, recovery, privacy modes |
-| `dev/v4-10-a11y-i18n-polish` | Audit rules, i18n catalogs, motion policy, accessible UI |
+| `dev/v6-01-platform-foundation` | Contracts, event bus, registries, persistence kernel, API envelope, design tokens, app shell |
+| `dev/v6-02-vault-storage` | Atomic storage, revisions, snapshots, integrity checks, retention, storage health UI |
+| `dev/v6-03-engagement-lifecycle` | Engagements, scope, objectives, milestones, state machine, engagement board |
+| `dev/v6-04-finding-studio` | Findings, CVSS v4, workflow, remediation, dedupe, finding studio UI |
+| `dev/v6-05-evidence-lab` | Hex/strings/entropy inspection, hashing, custody chain, bundle diffs, lab UI |
+| `dev/v6-06-graph-intelligence` | Entity graph, components, paths, cycles, ranking, layered layout, SVG canvas |
+| `dev/v6-07-query-language` | Tokenizer, parser, typed AST, evaluator, facets, saved searches, clustering |
+| `dev/v6-08-report-studio` | Templates, page layouts, deterministic pagination, themes, TOC, HTML/Markdown export |
+| `dev/v6-09-capture-inbox` | Capture parsers, classification, fingerprints, triage machine, templates, inbox UI |
+| `dev/v6-10-editor-v6` | Block model, Markdown round-trip, inline tokenizer, operations, diffs, autosave, slash registry |
+| `dev/v6-11-playbook-orchestrator` | DAG validation, parallel levels, safe expressions, dry-run traces, rollback planning |
+| `dev/v6-12-automation-cli` | Command specs, tokenizer/parser, output formats, macros, help renderer, completion |
+| `dev/v6-13-search-index` | Positional inverted index, BM25, phrases/prefixes/fields, facets, highlights, fuzzy match |
+| `dev/v6-14-portability` | Deterministic archives, verified import, restore planning, conflict strategies, migrations |
+| `dev/v6-15-security-privacy` | Envelope sealing, key rotation, recovery codes, secret scanning, redaction, privacy modes |
+| `dev/v6-16-a11y-i18n` | Audit rules, WCAG contrast math, locale catalogs, plural rules, RTL, reading modes, keymaps |
+| `dev/v6-17-theme-motion` | Token engine, palette derivation, contrast validation, density, motion choreography, theme lab |
+| `dev/v6-18-command-center` | Command registry, keybinding chords, fuzzy palette search, when-clauses, macros, history |
+| `dev/v6-19-dashboard-analytics` | Metric series, aggregations, percentiles, bucketing, goals, widget grid, SVG chart geometry |
+| `dev/v6-20-timeline-activity` | Append-only activity stream, cursors, aggregation, heatmaps, digests, compaction |
+| `dev/v6-21-sync-backup` | Change log, version vectors, conflict resolution, three-way merge, checkpoints, convergence |
+| `dev/v6-22-integrations` | Adapter manifests, capability broker, consent records, audited handoff, example adapters |
+| `dev/v6-23-testing-harness` | Fixture factories, property testing with shrinking, golden files, snapshots, reports, coverage budgets |
+| `dev/v6-24-release-polish` | Error taxonomy, performance budgets, onboarding tours, empty states, skeletons, release notes, flags |
+| `dev/v6-25-promotion-docs` | This README, the docs site generator, the demo tour, and the promotion guide |
 
-See [docs/V4_MASTER_PLAN.md](docs/V4_MASTER_PLAN.md) for scope, LOC targets, merge
-order, and acceptance criteria, and [docs/V4_ARCHITECTURE.md](docs/V4_ARCHITECTURE.md)
-for the shared seams.
+The earlier trains are documented in their own plans:
+[v2](docs/V2_MASTER_PLAN.md) built the domain structures, [v3](docs/V3_MASTER_PLAN.md)
+unified the workbench, [v4](docs/V4_MASTER_PLAN.md) completed the product, and
+[v5](docs/V5_MASTER_PLAN.md) added the interface kernel and workbench surface.
+[docs/V6_MASTER_PLAN.md](docs/V6_MASTER_PLAN.md) is the program charter.
 
 ## Architecture
 
-RedScribe is a Python standard-library core, one SQLite vault, a loopback-only JSON
-API, and a bundled React/Zustand frontend. A v4 request flows through a stable
-envelope, a capability gate, a typed service, a storage adapter, and an event bus;
-events are redacted before they reach the durable outbox.
+RedScribe is a Python standard-library core, one SQLite vault, a loopback-only
+JSON API, and a bundled React/Zustand frontend. A request flows through a stable
+envelope, a capability gate, a typed service, a storage adapter, and an event
+bus; events are redacted before they reach the durable outbox.
 
 ```
-React / Zustand frontend  →  /api/v4/* envelope  →  v4 service  →  SQLite vault
+React / Zustand frontend  →  /api/v6/* envelope  →  v6 service  →  SQLite vault
                                      ↓
                           capability gate + event bus
 ```
 
-The core has zero required runtime dependencies; optional extras only add a native
-webview. Architecture, API, and design-system references are linked below.
+Each v6 feature owns a self-contained package under
+`src/redscribe/v6/<slug>/` (for example `evidence_lab/`, `graph_intel/`,
+`query_lang/`) and a mirrored frontend feature under
+`frontend/src/features/v6-<slug>/`. Shared seams are additive: a dynamic
+namespace initializer, per-feature test manifests, and per-feature stylesheets,
+so branches integrate without conflicts.
+
+The core has zero required runtime dependencies; optional extras only add a
+native webview.
 
 ## Development
 
 ```bash
-python -m ruff check .
-python -m ruff format --check .
-PYTHONPATH=src python -m mypy src
-PYTHONPATH=src python -m pytest -q -p no:asyncio
+python3 -m ruff check .
+python3 -m ruff format --check .
+PYTHONPATH=src python3 -m mypy src
+PYTHONPATH=src python3 -m pytest -q -p no:asyncio --import-mode=importlib
 ```
+
+Two known baseline defects at the v5 line are handled explicitly: the
+`importlib` import mode avoids three test-package collisions, and one
+namespace-discovery test in `tests/v4_vault_security/` is deselected because
+dynamic discovery picks up a `register()` from a different package.
 
 Frontend work lives in `frontend/` and uses Node 20+:
 
@@ -235,20 +278,29 @@ The LOC gate measures net lines against a fixed baseline and enforces per-branch
 and program totals:
 
 ```bash
-python3 scripts/loc_gate.py --baseline V4_BASELINE --min-net 2500 --min-test-loc 400
+python3 scripts/loc_gate.py --baseline V6_BASELINE --min-net 20000 --program-min-net 500000 --aggregate
+```
+
+The docs site generator renders this documentation set into a static, offline
+site:
+
+```bash
+python3 scripts/docs_site.py --output docs/site
+python3 scripts/docs_site.py --demo --open   # generate and open the demo tour
 ```
 
 ## Documentation
 
 | Topic | Reference |
 | --- | --- |
-| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/V4_ARCHITECTURE.md](docs/V4_ARCHITECTURE.md) |
+| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/V6_MASTER_PLAN.md](docs/V6_MASTER_PLAN.md) |
 | API | [docs/API_V2.md](docs/API_V2.md), [docs/API_V3.md](docs/API_V3.md), [docs/API_V4.md](docs/API_V4.md) |
-| Design system | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), [docs/DESIGN_SYSTEM_V3.md](docs/DESIGN_SYSTEM_V3.md), [docs/DESIGN_SYSTEM_V4.md](docs/DESIGN_SYSTEM_V4.md) |
+| Design system | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), [docs/DESIGN_SYSTEM_V3.md](docs/DESIGN_SYSTEM_V3.md), [docs/DESIGN_SYSTEM_V4.md](docs/DESIGN_SYSTEM_V4.md), [docs/DESIGN_SYSTEM_V5.md](docs/DESIGN_SYSTEM_V5.md) |
 | Motion & a11y | [docs/MOTION.md](docs/MOTION.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) |
-| Programs | [docs/V2_MASTER_PLAN.md](docs/V2_MASTER_PLAN.md), [docs/V3_MASTER_PLAN.md](docs/V3_MASTER_PLAN.md), [docs/V4_MASTER_PLAN.md](docs/V4_MASTER_PLAN.md) |
-| Branching & gates | [docs/BRANCH_PLAYBOOK.md](docs/BRANCH_PLAYBOOK.md), [docs/V4_BRANCH_PLAYBOOK.md](docs/V4_BRANCH_PLAYBOOK.md), [docs/QUALITY_GATES.md](docs/QUALITY_GATES.md), [docs/V4_QUALITY_GATES.md](docs/V4_QUALITY_GATES.md) |
-| Feature docs | `docs/v2/`, `docs/v3/`, `docs/v4/` |
+| Programs | [V2](docs/V2_MASTER_PLAN.md), [V3](docs/V3_MASTER_PLAN.md), [V4](docs/V4_MASTER_PLAN.md), [V5](docs/V5_MASTER_PLAN.md), [V6](docs/V6_MASTER_PLAN.md) |
+| Branching & gates | [docs/BRANCH_PLAYBOOK.md](docs/BRANCH_PLAYBOOK.md), [docs/QUALITY_GATES.md](docs/QUALITY_GATES.md), [docs/V6_MASTER_PLAN.md](docs/V6_MASTER_PLAN.md) |
+| v6 features | `docs/v6/` (backend and frontend notes per branch) |
+| Feature docs | `docs/v2/`, `docs/v3/`, `docs/v4/`, `docs/v5/`, `docs/v6/` |
 | Shortcuts | [docs/SHORTCUTS.md](docs/SHORTCUTS.md) |
 | Contributing | [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) |
 

@@ -8,6 +8,14 @@ All notable changes to RedScribe are documented here. The format follows
 
 ### Added
 
+- V6 promotion: rewritten README covering the full product, an offline
+  documentation site generator (`scripts/docs_site.py`) with deterministic
+  output, grouped navigation, client-side search, system-aware theming, and a
+  demo tour page, plus generator tests and a promotion guide.
+
+
+### Added
+
 - V2 platform kernel: schema v4 migration registry, entity event journal,
   idempotency key store, and request audit trail.
 - Versioned API v2 with stable envelopes, error codes, request IDs, opaque
