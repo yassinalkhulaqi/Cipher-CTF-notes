@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import importlib.util
+import itertools
+import re
 import sys
 from pathlib import Path
 
@@ -151,3 +153,190 @@ def test_main_reports_written_files(tmp_path: Path, capsys) -> None:
     assert "wrote" in captured
     assert "index.html" in captured
     assert (output / "demo.html").is_file()
+
+
+def test_resolver_maps_root_readme_to_index() -> None:
+    resolver = docs_site._resolver_for(Path("GUIDE.md"))
+    assert resolver("README.md") == "index.html"
+    assert resolver("README.md#install") == "index.html#install"
+
+
+def test_extract_toc_keeps_h2_and_h3_in_order() -> None:
+    body = docs_site.render_markdown(
+        "# Title\n\n## First step\n\n### Detail `code`\n\n#### Too deep\n\n## Second\n"
+    )
+    entries = docs_site.extract_toc(body)
+    assert [(entry.level, entry.anchor, entry.label) for entry in entries] == [
+        (2, "first-step", "First step"),
+        (3, "detail-code", "Detail code"),
+        (2, "second", "Second"),
+    ]
+
+
+def test_extract_toc_strips_inline_markup_from_labels() -> None:
+    body = docs_site.render_markdown("## **Bold** [link](https://e.x) & more\n")
+    entries = docs_site.extract_toc(body)
+    assert [entry.label for entry in entries] == ["Bold link & more"]
+
+
+def test_render_toc_is_empty_without_entries() -> None:
+    assert docs_site.render_toc([]) == ""
+
+
+def test_render_toc_links_entries_with_level_classes() -> None:
+    entries = [docs_site.TocEntry(2, "one", "One"), docs_site.TocEntry(3, "two", "Two <x>")]
+    rendered = docs_site.render_toc(entries)
+    assert 'aria-label="On this page"' in rendered
+    assert '<li class="toc-h2"><a href="#one">One</a></li>' in rendered
+    assert '<li class="toc-h3"><a href="#two">Two &lt;x&gt;</a></li>' in rendered
+
+
+def test_place_toc_follows_the_first_h1() -> None:
+    body = '<h1 id="t">T</h1>\n<p>x</p>'
+    assert docs_site.place_toc(body, "<nav>TOC</nav>") == (
+        '<h1 id="t">T</h1>\n<nav>TOC</nav>\n<p>x</p>'
+    )
+    assert docs_site.place_toc("<p>x</p>", "<nav>TOC</nav>") == "<nav>TOC</nav>\n<p>x</p>"
+    assert docs_site.place_toc("<p>x</p>", "") == "<p>x</p>"
+
+
+def test_add_heading_permalinks_only_touches_h2_to_h6() -> None:
+    body = docs_site.render_markdown("# Title\n\n## Section\n\n### Deep\n")
+    linked = docs_site.add_heading_permalinks(body)
+    assert '<h1 id="title">Title</h1>' in linked
+    assert '<a class="permalink" href="#section" aria-label="Permalink to Section">#</a>' in linked
+    assert linked.count('class="permalink"') == 2
+
+
+def test_build_breadcrumbs_marks_the_trail(tmp_path: Path) -> None:
+    docs = make_docs(tmp_path)
+    readme = tmp_path / "README.md"
+    readme.write_text("# Home\n", "utf-8")
+    documents = {document.key: document for document in docs_site.collect_documents(docs, readme)}
+    index = docs_site.build_breadcrumbs(documents["index"])
+    assert '<li aria-current="page">Docs</li>' in index
+    assert 'href="index.html"' not in index
+    nested = docs_site.build_breadcrumbs(documents["v6-notes"])
+    assert '<li><a href="index.html">Docs</a></li>' in nested
+    assert "<li>v6</li>" in nested
+    assert '<li aria-current="page">Notes</li>' in nested
+    overview = docs_site.build_breadcrumbs(documents["guide"])
+    assert "<li>Overview</li>" not in overview
+
+
+def test_neighbours_follow_sidebar_order(tmp_path: Path) -> None:
+    docs = make_docs(tmp_path)
+    documents = docs_site.collect_documents(docs, None)
+    by_key = {document.key: document for document in documents}
+    assert docs_site.neighbours(documents, "guide") == (None, by_key["v6-notes"])
+    assert docs_site.neighbours(documents, "v6-notes") == (by_key["guide"], None)
+    assert docs_site.neighbours(documents, "missing") == (None, None)
+
+
+def test_neighbours_match_the_sidebar_sequence(tmp_path: Path) -> None:
+    docs = make_docs(tmp_path)
+    readme = tmp_path / "README.md"
+    readme.write_text("# Home\n", "utf-8")
+    documents = docs_site.collect_documents(docs, readme)
+    nav = docs_site.build_nav(documents, "")
+    slugs = re.findall(r'href="([^"]+)"', nav)
+    by_slug = {document.slug: document for document in documents}
+    assert len(slugs) == len(documents)
+    for current_slug, next_slug in itertools.pairwise(slugs):
+        _, following = docs_site.neighbours(documents, by_slug[current_slug].key)
+        assert following == by_slug[next_slug]
+
+
+def test_render_pager_handles_edges(tmp_path: Path) -> None:
+    docs = make_docs(tmp_path)
+    documents = docs_site.collect_documents(docs, None)
+    first = docs_site.render_pager(documents, "guide")
+    assert 'rel="next"' in first
+    assert 'rel="prev"' not in first
+    last = docs_site.render_pager(documents, "v6-notes")
+    assert 'rel="prev"' in last
+    assert 'rel="next"' not in last
+    assert docs_site.render_pager(documents, "missing") == ""
+
+
+def test_render_pager_shows_both_links_in_the_middle(tmp_path: Path) -> None:
+    docs = make_docs(tmp_path)
+    readme = tmp_path / "README.md"
+    readme.write_text("# Home\n", "utf-8")
+    documents = docs_site.collect_documents(docs, readme)
+    middle = docs_site.render_pager(documents, "index")
+    assert 'rel="prev"' in middle
+    assert 'rel="next"' in middle
+
+
+def test_build_snippet_returns_context_around_the_match() -> None:
+    snippet = docs_site.build_snippet("alpha beta gamma delta epsilon zeta", "gamma", radius=6)
+    assert "gamma" in snippet
+    assert snippet.startswith("…")
+    assert snippet.endswith("…")
+    assert "alpha" not in snippet
+
+
+def test_build_snippet_is_case_insensitive_and_empty_on_miss() -> None:
+    assert "Gamma" in docs_site.build_snippet("xx Gamma yy", "gamma")
+    assert docs_site.build_snippet("nothing here", "absent") == ""
+    assert docs_site.build_snippet("anything", "   ") == ""
+
+
+def test_build_snippet_caps_long_excerpts() -> None:
+    text = "a" * 100 + "needle" + "b" * 100
+    snippet = docs_site.build_snippet(text, "needle", radius=90, limit=40)
+    assert len(snippet) <= 40
+    assert snippet.endswith("…")
+
+
+def test_not_found_document_links_back_to_index() -> None:
+    document = docs_site.not_found_document()
+    assert document.slug == "404.html"
+    assert document.title == "Page not found"
+    assert 'href="index.html"' in document.body
+
+
+def test_render_page_includes_navigation_and_accessibility_hooks() -> None:
+    document = docs_site.Document(
+        key="guide",
+        title="Guide",
+        group="Overview",
+        slug="guide.html",
+        body=docs_site.render_markdown("# Guide\n\n## Section\n"),
+        text="Guide Section",
+    )
+    page = docs_site.render_page(document, [document], docs_site.build_nav([document], "guide"))
+    assert '<a class="skip-link" href="#content">Skip to content</a>' in page
+    assert 'aria-expanded="false"' in page
+    assert 'aria-controls="sidebar-content"' in page
+    assert '<main id="content" tabindex="-1">' in page
+    assert 'class="breadcrumbs"' in page
+    assert 'class="toc"' in page
+    assert page.index('class="toc"') > page.index("<h1")
+    assert 'href="#section"' in page
+    assert 'class="permalink"' in page
+    assert "navigator.clipboard" in page
+
+
+def test_site_assets_cover_print_motion_and_keyboard_support() -> None:
+    assert "@media print" in docs_site.SITE_CSS
+    assert "prefers-reduced-motion: reduce" in docs_site.SITE_CSS
+    assert 'event.key === "/"' in docs_site.SEARCH_JS
+    assert 'event.key === "Escape"' in docs_site.SEARCH_JS
+    assert "appendSnippet" in docs_site.SEARCH_JS
+    assert "MAX_RESULTS = 10" in docs_site.SEARCH_JS
+    assert "innerHTML" not in docs_site.SEARCH_JS
+
+
+def test_generate_site_writes_a_404_page(tmp_path: Path) -> None:
+    docs = make_docs(tmp_path)
+    readme = tmp_path / "README.md"
+    readme.write_text("# Home\n", "utf-8")
+    written = docs_site.generate_site(tmp_path / "out", docs, readme)
+    names = [path.name for path in written]
+    assert "404.html" in names
+    page = (tmp_path / "out" / "404.html").read_text("utf-8")
+    assert "<title>Page not found · RedScribe docs</title>" in page
+    assert 'href="index.html"' in page
+    assert 'class="pager"' not in page
