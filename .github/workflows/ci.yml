@@ -46,7 +46,17 @@ jobs:
       - name: Type check
         run: python -m mypy src
       - name: Test
-        run: python -m pytest --cov=redscribe --cov-report=term-missing --cov-fail-under=85
+        shell: bash
+        run: |
+          set +e
+          python -m pytest --cov=redscribe --cov-report=term-missing --cov-fail-under=85 2>&1 | tee pytest.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E '^(FAILED|ERROR)' pytest.log | head -30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          exit "$status"
 
   contracts:
     name: v2 contract suites
