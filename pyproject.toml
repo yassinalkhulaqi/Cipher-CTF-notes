@@ -24,7 +24,7 @@ classifiers = [
   "Topic :: Security",
   "Topic :: Office/Business",
 ]
-dependencies = []
+dependencies = ["tzdata; sys_platform == 'win32'"]
 
 [project.optional-dependencies]
 web = ["pywebview>=5.4,<8"]

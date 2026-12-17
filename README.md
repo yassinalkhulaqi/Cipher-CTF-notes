@@ -248,8 +248,9 @@ Each v6 feature owns a self-contained package under
 namespace initializer, per-feature test manifests, and per-feature stylesheets,
 so branches integrate without conflicts.
 
-The core has zero required runtime dependencies; optional extras only add a
-native webview.
+The core has zero required runtime dependencies on Linux and macOS; optional
+extras only add a native webview. On Windows, the `tzdata` package supplies the
+IANA timezone database that `zoneinfo` reads.
 
 ## Development
 
