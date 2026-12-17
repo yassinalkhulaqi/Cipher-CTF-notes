@@ -1,0 +1,411 @@
+/*
+ * Command center styles.
+ *
+ * Self-contained: every color falls back to a v5 token when the host does not
+ * provide the v6 command-center variables. Consumers opt in by importing this
+ * file; no global stylesheet is edited.
+ */
+
+.v6-cc-palette,
+.v6-cc-shortcuts,
+.v6-cc-history {
+  --v6-cc-bg: var(--v6-color-surface, var(--v5-surface, #14151c));
+  --v6-cc-bg-raised: var(
+    --v6-color-surface-raised,
+    var(--v5-surface-raised, #1c1e27)
+  );
+  --v6-cc-border: var(--v6-color-border, var(--v5-border, #2c2f3c));
+  --v6-cc-text: var(--v6-color-text, var(--v5-text, #e6e8f0));
+  --v6-cc-muted: var(--v6-color-text-muted, var(--v5-text-muted, #9aa0b5));
+  --v6-cc-accent: var(--v6-color-accent, var(--v5-accent, #9d8cff));
+  --v6-cc-danger: var(--v6-color-danger, var(--v5-danger, #ff6b81));
+  --v6-cc-warning: var(--v6-color-warning, var(--v5-warning, #f5b84a));
+  --v6-cc-success: var(--v6-color-success, var(--v5-success, #43d9a3));
+  --v6-cc-radius: var(--v6-radius-md, var(--v5-radius-md, 8px));
+  --v6-cc-gap: var(--v6-space-2, var(--v5-space-2, 8px));
+
+  color: var(--v6-cc-text);
+  font-family: var(
+    --v6-font-sans,
+    var(--v5-font-sans, "Inter", system-ui, sans-serif)
+  );
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.v6-cc-palette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v6-cc-gap);
+  background: var(--v6-cc-bg);
+  border: 1px solid var(--v6-cc-border);
+  border-radius: var(--v6-cc-radius);
+  padding: 12px;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
+  max-height: 480px;
+}
+
+.v6-cc-palette__header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.v6-cc-palette__label {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--v6-cc-muted);
+}
+
+.v6-cc-palette__input {
+  background: var(--v6-cc-bg-raised);
+  border: 1px solid var(--v6-cc-border);
+  border-radius: calc(var(--v6-cc-radius) - 2px);
+  color: inherit;
+  padding: 8px 10px;
+  font: inherit;
+}
+
+.v6-cc-palette__input:focus-visible {
+  outline: 2px solid var(--v6-cc-accent);
+  outline-offset: 1px;
+}
+
+.v6-cc-palette__scope {
+  border: 1px solid var(--v6-cc-border);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--v6-cc-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.v6-cc-palette__pending {
+  margin: 0;
+  color: var(--v6-cc-muted);
+  font-size: 12px;
+}
+
+.v6-cc-palette__list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px;
+}
+
+.v6-cc-palette__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.v6-cc-palette__group-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--v6-cc-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.v6-cc-palette__option {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.v6-cc-palette__option[data-v6-selected="true"] {
+  background: var(--v6-cc-bg-raised);
+  border-color: var(--v6-cc-accent);
+}
+
+.v6-cc-palette__option:hover {
+  background: var(--v6-cc-bg-raised);
+}
+
+.v6-cc-palette__option-title {
+  font-weight: 600;
+}
+
+.v6-cc-palette__option-id {
+  color: var(--v6-cc-muted);
+  font-family: var(--v6-font-mono, var(--v5-font-mono, monospace));
+  font-size: 11px;
+}
+
+.v6-cc-palette__kbd,
+.v6-cc-shortcuts__kbd {
+  border: 1px solid var(--v6-cc-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: var(--v6-font-mono, var(--v5-font-mono, monospace));
+  font-size: 11px;
+  background: var(--v6-cc-bg-raised);
+  white-space: nowrap;
+}
+
+.v6-cc-palette__empty,
+.v6-cc-shortcuts__empty,
+.v6-cc-history__empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--v6-cc-muted);
+  text-align: center;
+}
+
+.v6-cc-palette__footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--v6-cc-border);
+  padding-top: 8px;
+  font-size: 11px;
+  color: var(--v6-cc-muted);
+}
+
+.v6-cc-shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.v6-cc-shortcuts__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.v6-cc-shortcuts__title,
+.v6-cc-history__title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.v6-cc-shortcuts__filter-input {
+  background: var(--v6-cc-bg-raised);
+  border: 1px solid var(--v6-cc-border);
+  border-radius: 6px;
+  color: inherit;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.v6-cc-shortcuts__filter-input:focus-visible,
+.v6-cc-shortcuts__platform:focus-visible {
+  outline: 2px solid var(--v6-cc-accent);
+  outline-offset: 1px;
+}
+
+.v6-cc-shortcuts__platform {
+  background: var(--v6-cc-bg-raised);
+  border: 1px solid var(--v6-cc-border);
+  border-radius: 6px;
+  color: inherit;
+  padding: 4px 6px;
+  font: inherit;
+}
+
+.v6-cc-shortcuts__count {
+  margin: 0 0 0 auto;
+  color: var(--v6-cc-muted);
+  font-size: 12px;
+}
+
+.v6-cc-shortcuts__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.v6-cc-shortcuts__group-title {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--v6-cc-muted);
+}
+
+.v6-cc-shortcuts__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.v6-cc-shortcuts__caption {
+  text-align: left;
+  color: var(--v6-cc-muted);
+  font-size: 11px;
+  padding-bottom: 4px;
+}
+
+.v6-cc-shortcuts__table th,
+.v6-cc-shortcuts__table td {
+  text-align: left;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--v6-cc-border);
+  vertical-align: middle;
+}
+
+.v6-cc-shortcuts__table th {
+  color: var(--v6-cc-muted);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.v6-cc-shortcuts__row[data-v6-enabled="false"] {
+  opacity: 0.55;
+}
+
+.v6-cc-shortcuts__command {
+  display: block;
+  font-weight: 600;
+}
+
+.v6-cc-shortcuts__id,
+.v6-cc-shortcuts__when {
+  color: var(--v6-cc-muted);
+  font-family: var(--v6-font-mono, var(--v5-font-mono, monospace));
+  font-size: 11px;
+}
+
+.v6-cc-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.v6-cc-history__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.v6-cc-history__summary {
+  margin: 0;
+  color: var(--v6-cc-muted);
+  font-size: 12px;
+}
+
+.v6-cc-history__toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--v6-cc-muted);
+}
+
+.v6-cc-history__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.v6-cc-history__button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  padding: 5px 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.v6-cc-history__button:hover:not(:disabled),
+.v6-cc-history__button:focus-visible {
+  background: var(--v6-cc-bg-raised);
+  border-color: var(--v6-cc-border);
+  outline: none;
+}
+
+.v6-cc-history__button:focus-visible {
+  outline: 2px solid var(--v6-cc-accent);
+  outline-offset: 1px;
+}
+
+.v6-cc-history__button:disabled {
+  cursor: default;
+}
+
+.v6-cc-history__badge {
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid currentColor;
+}
+
+.v6-cc-history__badge[data-v6-tone="success"] {
+  color: var(--v6-cc-success);
+}
+
+.v6-cc-history__badge[data-v6-tone="error"] {
+  color: var(--v6-cc-danger);
+}
+
+.v6-cc-history__badge[data-v6-tone="warning"] {
+  color: var(--v6-cc-warning);
+}
+
+.v6-cc-history__badge[data-v6-tone="muted"] {
+  color: var(--v6-cc-muted);
+}
+
+.v6-cc-history__command {
+  font-family: var(--v6-font-mono, var(--v5-font-mono, monospace));
+  font-size: 12px;
+}
+
+.v6-cc-history__sequence,
+.v6-cc-history__source,
+.v6-cc-history__macro {
+  color: var(--v6-cc-muted);
+  font-size: 11px;
+}
+
+.v6-cc-history__source {
+  margin-left: auto;
+}
+
+.v6-cc-history__warning {
+  margin: 0;
+  color: var(--v6-cc-warning);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .v6-cc-palette__option,
+  .v6-cc-history__button {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+}
+
+@media (forced-colors: active) {
+  .v6-cc-palette__option[data-v6-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+}
