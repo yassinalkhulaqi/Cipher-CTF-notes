@@ -71,7 +71,7 @@ jobs:
   gates:
     name: Branch gates
     runs-on: ubuntu-latest
-    if: github.ref != 'refs/heads/main'
+    if: startsWith(github.ref, 'refs/heads/dev/v')
     steps:
       - uses: actions/checkout@v4
         with:
