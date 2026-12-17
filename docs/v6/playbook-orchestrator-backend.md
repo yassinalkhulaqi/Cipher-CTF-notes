@@ -171,9 +171,7 @@ playbook = Playbook(
             id="scan",
             title="Scan hosts",
             action=ActionDescriptor(kind="scan", target="ports"),
-            inputs=(
-                InputBinding(name="targets", source=InputSource.OUTPUT, ref="scout.hosts"),
-            ),
+            inputs=(InputBinding(name="targets", source=InputSource.OUTPUT, ref="scout.hosts"),),
             depends_on=("scout",),
         ),
     ),
