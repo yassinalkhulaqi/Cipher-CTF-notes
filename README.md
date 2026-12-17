@@ -49,7 +49,7 @@ research actually happens:
 - **Notes understand the domain.** A note can carry a target, a status, a
   difficulty, tags, and a captured flag. Templates cover CTF challenges, host
   recon, web assessments, findings, and engagement logs.
-- **Reference material is built in.** Covered commands for recon, web, Active
+- **Reference material is built in.** Over 70 commands for recon, web, Active
   Directory, credentials, shells, privesc, pivoting, and CTF tooling are
   searchable straight from the quick switch.
 - **It grows with a program.** The v2-v6 delivery trains add first-class
