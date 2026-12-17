@@ -33,6 +33,9 @@ release polish.
 - [The v6 program](#the-v6-program)
 - [Architecture](#architecture)
 - [Development](#development)
+- [Quality](#quality)
+- [Project layout](#project-layout)
+- [FAQ](#faq)
 - [Documentation](#documentation)
 - [Authorized use only](#authorized-use-only)
 - [License](#license)
@@ -318,6 +321,29 @@ tests/                   pytest suites, one package per feature
 docs/                    architecture, API, design, programs, and v6 guides
 scripts/                 LOC gate, branch report, docs site generator
 ```
+
+## FAQ
+
+**Does RedScribe send anything over the network?** No. The local API binds to
+loopback only and the app makes no outbound requests. There is no account,
+telemetry, or sync server; "sync" means merging local replicas.
+
+**Where is my data?** One SQLite vault in your OS data directory, or wherever
+`--vault PATH` points. Back it up by copying the file, or use the portability
+features for structured exports and verified restores.
+
+**Is the automation dangerous?** No. Playbooks, macros, adapters, and query
+expressions are data evaluated by pure interpreters. RedScribe never spawns a
+shell or evaluates user code.
+
+**Why are features split into `v2/` ... `v6/` packages?** Each delivery train is
+additive and self-contained so branches merge without conflicts and older
+surfaces keep working. Each package owns its models, services, storage, API
+facade, tests, and docs.
+
+**How do I verify a checkout?** Run the commands in Development above. CI runs
+lint, format, strict types, the full test matrix with coverage, frontend checks,
+and a wheel smoke test.
 
 ## Documentation
 
