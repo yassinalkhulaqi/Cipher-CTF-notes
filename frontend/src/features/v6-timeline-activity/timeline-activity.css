@@ -310,10 +310,9 @@
 
 .ta-event {
   display: grid;
-  grid-template-columns: 3.2rem 5.2rem 5.5rem 5.5rem minmax(
-      6rem,
-      1.2fr
-    ) 5.5rem minmax(6rem, 2fr);
+  grid-template-columns:
+    3.2rem 5.2rem 5.5rem 5.5rem minmax(6rem, 1.2fr)
+    5.5rem minmax(6rem, 2fr);
   align-items: center;
   gap: 0.45rem;
   width: 100%;

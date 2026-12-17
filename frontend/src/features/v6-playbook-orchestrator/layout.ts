@@ -76,7 +76,13 @@ export function normalizeLayoutOptions(
   if (!DIRECTIONS.includes(merged.direction)) {
     throw new Error(`Unknown layout direction: ${merged.direction}`);
   }
-  for (const key of ["nodeWidth", "nodeHeight", "gapX", "gapY", "margin"] as const) {
+  for (const key of [
+    "nodeWidth",
+    "nodeHeight",
+    "gapX",
+    "gapY",
+    "margin",
+  ] as const) {
     const value = merged[key];
     if (!Number.isInteger(value) || value < 0) {
       throw new Error(`Layout ${key} must be a non-negative integer`);
@@ -118,7 +124,9 @@ export function layoutPlaybook(
   }
   const levelKeys = [...layers.keys()].sort((left, right) => left - right);
   for (const level of levelKeys) layers.get(level)?.sort();
-  const widest = Math.max(...levelKeys.map((level) => layers.get(level)?.length ?? 0));
+  const widest = Math.max(
+    ...levelKeys.map((level) => layers.get(level)?.length ?? 0),
+  );
   const positions = new Map<string, LayoutNode>();
   for (const level of levelKeys) {
     const group = layers.get(level) ?? [];

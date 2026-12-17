@@ -19,11 +19,7 @@ import {
   selectStepStatuses,
   selectStepTrace,
 } from "./state";
-import {
-  WorkbenchTab,
-  WORKBENCH_TABS,
-  failureModeLabel,
-} from "./types";
+import { WorkbenchTab, WORKBENCH_TABS, failureModeLabel } from "./types";
 
 export interface PlaybookWorkbenchProps {
   readonly store: StoreApi<OrchestratorStore>;
@@ -83,7 +79,10 @@ export function PlaybookWorkbench({
       dispatch({ type: "tab/set", tab: WORKBENCH_TABS[0] });
     } else if (event.key === "End") {
       event.preventDefault();
-      dispatch({ type: "tab/set", tab: WORKBENCH_TABS[WORKBENCH_TABS.length - 1] });
+      dispatch({
+        type: "tab/set",
+        tab: WORKBENCH_TABS[WORKBENCH_TABS.length - 1],
+      });
     }
   };
 
@@ -91,7 +90,9 @@ export function PlaybookWorkbench({
     <section className="po-workbench" aria-label={ariaLabel}>
       <header className="po-workbench__header">
         <div className="po-workbench__identity">
-          <h2 className="po-workbench__title">{playbook?.title ?? "Playbook"}</h2>
+          <h2 className="po-workbench__title">
+            {playbook?.title ?? "Playbook"}
+          </h2>
           <p className="po-workbench__subtitle">
             {playbook === null ? (
               "No playbook loaded"

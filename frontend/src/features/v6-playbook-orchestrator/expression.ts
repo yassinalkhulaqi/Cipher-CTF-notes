@@ -39,7 +39,8 @@ export class TemplateError extends Error {
 }
 
 export function templateRefs(text: string): string[] {
-  if (typeof text !== "string") throw new TemplateError("Template must be text");
+  if (typeof text !== "string")
+    throw new TemplateError("Template must be text");
   const names: string[] = [];
   for (const match of text.matchAll(TEMPLATE_PATTERN)) {
     if (!names.includes(match[1])) names.push(match[1]);
@@ -55,9 +56,12 @@ export function interpolate(
   text: string,
   values: Readonly<Record<string, JsonValue>>,
 ): string {
-  if (typeof text !== "string") throw new TemplateError("Template must be text");
+  if (typeof text !== "string")
+    throw new TemplateError("Template must be text");
   if (text.length > MAX_TEMPLATE_LENGTH) {
-    throw new TemplateError(`Template exceeds ${MAX_TEMPLATE_LENGTH} characters`);
+    throw new TemplateError(
+      `Template exceeds ${MAX_TEMPLATE_LENGTH} characters`,
+    );
   }
   const rendered = text.replace(TEMPLATE_PATTERN, (_match, name: string) => {
     if (!(name in values)) {
@@ -77,7 +81,13 @@ export function validateTemplate(
   path = "template",
 ): ValidationIssue[] {
   if (typeof text !== "string") {
-    return [validationIssue(EXPRESSION_CODES.invalidTemplate, "Template must be text", path)];
+    return [
+      validationIssue(
+        EXPRESSION_CODES.invalidTemplate,
+        "Template must be text",
+        path,
+      ),
+    ];
   }
   if (text.length > MAX_TEMPLATE_LENGTH) {
     return [
@@ -168,7 +178,11 @@ export function conditionTokens(text: string): ConditionToken[] {
         throw new TemplateError(`Unterminated string at position ${start}`);
       }
       index += 1;
-      tokens.push({ kind: "string", value: text.slice(start + 1, index - 1), position: start });
+      tokens.push({
+        kind: "string",
+        value: text.slice(start + 1, index - 1),
+        position: start,
+      });
       continue;
     }
     const two = text.slice(index, index + 2);
@@ -205,7 +219,9 @@ export function conditionTokens(text: string): ConditionToken[] {
       index += identifier[0].length;
       continue;
     }
-    throw new TemplateError(`Unexpected character '${character}' at position ${index}`);
+    throw new TemplateError(
+      `Unexpected character '${character}' at position ${index}`,
+    );
   }
   return tokens;
 }
@@ -242,7 +258,8 @@ export function validateCondition(
   const isOperator = (token: ConditionToken | undefined): boolean =>
     token !== undefined &&
     (token.kind === "operator" ||
-      (token.kind === "name" && ["and", "or", "not", "in"].includes(token.value)));
+      (token.kind === "name" &&
+        ["and", "or", "not", "in"].includes(token.value)));
   let balance = 0;
   tokens.forEach((token, position) => {
     if (token.kind === "paren") {
@@ -294,7 +311,10 @@ export function validateCondition(
   }
   if (tokens.length > 0) {
     const last = tokens[tokens.length - 1];
-    if (last.kind === "operator" || (last.kind === "paren" && last.value === "(")) {
+    if (
+      last.kind === "operator" ||
+      (last.kind === "paren" && last.value === "(")
+    ) {
       issues.push(
         validationIssue(
           EXPRESSION_CODES.invalidExpression,
@@ -323,7 +343,9 @@ export function validateCondition(
 
 export function describeCondition(text: string): string {
   const names = conditionNames(text);
-  return names.length === 0 ? "unconditional" : `depends on ${names.join(", ")}`;
+  return names.length === 0
+    ? "unconditional"
+    : `depends on ${names.join(", ")}`;
 }
 
 export function isNumericLiteral(text: string): boolean {

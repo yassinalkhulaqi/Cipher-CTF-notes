@@ -77,11 +77,16 @@ export function initialOrchestratorCore(
 
 function hasStep(playbook: Playbook | null, id: string | null): boolean {
   return (
-    playbook !== null && id !== null && playbook.steps.some((step) => step.id === id)
+    playbook !== null &&
+    id !== null &&
+    playbook.steps.some((step) => step.id === id)
   );
 }
 
-function withRevision(core: OrchestratorCore, patch: Partial<OrchestratorCore>): OrchestratorCore {
+function withRevision(
+  core: OrchestratorCore,
+  patch: Partial<OrchestratorCore>,
+): OrchestratorCore {
   return { ...core, ...patch, revision: core.revision + 1 };
 }
 
@@ -128,13 +133,15 @@ export function applyOrchestratorAction(
         selectedRunId:
           trace === null
             ? null
-            : core.runs.find((record) => record.runId === trace.runId)?.runId ??
-              core.selectedRunId,
+            : (core.runs.find((record) => record.runId === trace.runId)
+                ?.runId ?? core.selectedRunId),
       });
     }
     case "run/record": {
       const record = action.record;
-      const existing = core.runs.filter((entry) => entry.runId !== record.runId);
+      const existing = core.runs.filter(
+        (entry) => entry.runId !== record.runId,
+      );
       const runs = [...existing, record].sort(
         (left, right) => left.sequence - right.sequence,
       );
@@ -156,7 +163,10 @@ export function applyOrchestratorAction(
       });
     }
     case "layout/direction": {
-      if (action.direction !== "vertical" && action.direction !== "horizontal") {
+      if (
+        action.direction !== "vertical" &&
+        action.direction !== "horizontal"
+      ) {
         return core;
       }
       if (action.direction === core.direction) return core;
@@ -190,17 +200,16 @@ export function selectDag(state: OrchestratorCore): DagIndex {
 }
 
 export function selectLayout(state: OrchestratorCore): PlaybookLayout {
-  return layoutPlaybook(
-    selectDag(state),
-    state.playbook?.id ?? "",
-    { direction: state.direction },
-  );
+  return layoutPlaybook(selectDag(state), state.playbook?.id ?? "", {
+    direction: state.direction,
+  });
 }
 
 export function selectSelectedStep(state: OrchestratorCore): StepSpec | null {
   if (state.playbook === null || state.selectedStepId === null) return null;
   return (
-    state.playbook.steps.find((step) => step.id === state.selectedStepId) ?? null
+    state.playbook.steps.find((step) => step.id === state.selectedStepId) ??
+    null
   );
 }
 
@@ -220,7 +229,9 @@ export function selectStepStatuses(
 
 export function selectRun(state: OrchestratorCore): RunRecord | null {
   if (state.selectedRunId === null) return null;
-  return state.runs.find((record) => record.runId === state.selectedRunId) ?? null;
+  return (
+    state.runs.find((record) => record.runId === state.selectedRunId) ?? null
+  );
 }
 
 export function selectCanRun(state: OrchestratorCore): boolean {
@@ -237,7 +248,9 @@ export function selectStepTrace(
 export function actionLabel(action: OrchestratorAction): string {
   switch (action.type) {
     case "playbook/set":
-      return action.playbook === null ? "Clear playbook" : `Load ${action.playbook.id}`;
+      return action.playbook === null
+        ? "Clear playbook"
+        : `Load ${action.playbook.id}`;
     case "step/select":
       return action.id === null ? "Clear selection" : `Select ${action.id}`;
     case "trace/filter":

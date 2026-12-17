@@ -153,21 +153,33 @@ const diamondSteps = [
   makeStep({
     id: "left",
     dependsOn: ["root"],
-    inputs: [makeInput({ name: "seed", source: InputSource.OUTPUT, ref: "root.seed" })],
+    inputs: [
+      makeInput({ name: "seed", source: InputSource.OUTPUT, ref: "root.seed" }),
+    ],
     outputs: ["left_out"],
   }),
   makeStep({
     id: "right",
     dependsOn: ["root"],
-    inputs: [makeInput({ name: "seed", source: InputSource.OUTPUT, ref: "root.seed" })],
+    inputs: [
+      makeInput({ name: "seed", source: InputSource.OUTPUT, ref: "root.seed" }),
+    ],
     outputs: ["right_out"],
   }),
   makeStep({
     id: "sink",
     dependsOn: ["left", "right"],
     inputs: [
-      makeInput({ name: "from_left", source: InputSource.OUTPUT, ref: "left.left_out" }),
-      makeInput({ name: "from_right", source: InputSource.OUTPUT, ref: "right.right_out" }),
+      makeInput({
+        name: "from_left",
+        source: InputSource.OUTPUT,
+        ref: "left.left_out",
+      }),
+      makeInput({
+        name: "from_right",
+        source: InputSource.OUTPUT,
+        ref: "right.right_out",
+      }),
     ],
   }),
 ];
@@ -253,13 +265,25 @@ test("step construction validates ids, duplicates and references", () => {
     id: "scan",
     outputs: ["ports"],
     dependsOn: ["scout"],
-    inputs: [makeInput({ name: "targets", source: InputSource.OUTPUT, ref: "scout.hosts" })],
+    inputs: [
+      makeInput({
+        name: "targets",
+        source: InputSource.OUTPUT,
+        ref: "scout.hosts",
+      }),
+    ],
   });
   assert.equal(step.id, "scan");
   assert.equal(step.outputs[0], "ports");
   assert.throws(() => makeStep({ id: "bad id" }), PlaybookModelError);
-  assert.throws(() => makeStep({ id: "a", outputs: ["x", "x"] }), PlaybookModelError);
-  assert.throws(() => makeStep({ id: "a", dependsOn: ["b", "b"] }), PlaybookModelError);
+  assert.throws(
+    () => makeStep({ id: "a", outputs: ["x", "x"] }),
+    PlaybookModelError,
+  );
+  assert.throws(
+    () => makeStep({ id: "a", dependsOn: ["b", "b"] }),
+    PlaybookModelError,
+  );
   assert.throws(
     () =>
       makeStep({
@@ -268,7 +292,10 @@ test("step construction validates ids, duplicates and references", () => {
       }),
     PlaybookModelError,
   );
-  assert.throws(() => makeStep({ id: "a", failAttempts: -1 }), PlaybookModelError);
+  assert.throws(
+    () => makeStep({ id: "a", failAttempts: -1 }),
+    PlaybookModelError,
+  );
   assert.throws(
     () => makeInput({ name: "x", source: InputSource.OUTPUT, ref: "nodot" }),
     PlaybookModelError,
@@ -293,7 +320,10 @@ test("playbook construction enforces invariants", () => {
   assert.equal(stepById(playbook, "sink")?.id, "sink");
   assert.equal(stepById(playbook, "ghost"), null);
   assert.throws(() => makePlaybook({ id: "" }), PlaybookModelError);
-  assert.throws(() => makePlaybook({ id: "a", version: 0 }), PlaybookModelError);
+  assert.throws(
+    () => makePlaybook({ id: "a", version: 0 }),
+    PlaybookModelError,
+  );
   assert.throws(
     () =>
       makePlaybook({
@@ -310,21 +340,45 @@ test("playbook construction enforces invariants", () => {
 
 test("playbook edits preserve order and identity", () => {
   const playbook = diamondPlaybook();
-  const renamed = withStep(playbook, makeStep({ id: "left", title: "Left branch" }));
+  const renamed = withStep(
+    playbook,
+    makeStep({ id: "left", title: "Left branch" }),
+  );
   assert.equal(renamed.steps.length, 4);
   assert.equal(stepById(renamed, "left")?.title, "Left branch");
   const extended = withStep(playbook, makeStep({ id: "extra" }));
-  assert.deepEqual(stepIds(extended), ["root", "left", "right", "sink", "extra"]);
-  assert.deepEqual(stepIds(withoutStep(playbook, "root")), ["left", "right", "sink"]);
+  assert.deepEqual(stepIds(extended), [
+    "root",
+    "left",
+    "right",
+    "sink",
+    "extra",
+  ]);
+  assert.deepEqual(stepIds(withoutStep(playbook, "root")), [
+    "left",
+    "right",
+    "sink",
+  ]);
 });
 
 test("variable resolution honours scope precedence", () => {
   const resolved = resolveVariables([
-    makeVariable({ name: "mode", value: "default", scope: VariableScope.DEFAULT }),
+    makeVariable({
+      name: "mode",
+      value: "default",
+      scope: VariableScope.DEFAULT,
+    }),
     makeVariable({ name: "mode", value: "run", scope: VariableScope.RUN }),
-    makeVariable({ name: "mode", value: "playbook", scope: VariableScope.PLAYBOOK }),
+    makeVariable({
+      name: "mode",
+      value: "playbook",
+      scope: VariableScope.PLAYBOOK,
+    }),
   ]);
-  assert.deepEqual(resolved.get("mode"), { value: "run", scope: VariableScope.RUN });
+  assert.deepEqual(resolved.get("mode"), {
+    value: "run",
+    scope: VariableScope.RUN,
+  });
   assert.deepEqual(variableNames(diamondPlaybook()), []);
 });
 
@@ -352,36 +406,54 @@ test("json helpers are canonical and deterministic", () => {
   assert.equal(clampLimit(0), 1);
   assert.equal(clampLimit(5000), 1000);
   assert.deepEqual(uniqueStrings(["a", "b", "a"]), ["a", "b"]);
-  assert.deepEqual(countByStatus([StepStatus.OK, StepStatus.OK, StepStatus.FAILED]), {
-    pending: 0,
-    running: 0,
-    ok: 2,
-    skipped: 0,
-    failed: 1,
-  });
+  assert.deepEqual(
+    countByStatus([StepStatus.OK, StepStatus.OK, StepStatus.FAILED]),
+    {
+      pending: 0,
+      running: 0,
+      ok: 2,
+      skipped: 0,
+      failed: 1,
+    },
+  );
 });
 
 test("output references parse and format", () => {
-  assert.deepEqual(parseOutputRef("scout.hosts"), { stepId: "scout", output: "hosts" });
-  assert.deepEqual(parseOutputRef("scan:ports"), { stepId: "scan", output: "ports" });
+  assert.deepEqual(parseOutputRef("scout.hosts"), {
+    stepId: "scout",
+    output: "hosts",
+  });
+  assert.deepEqual(parseOutputRef("scan:ports"), {
+    stepId: "scan",
+    output: "ports",
+  });
   assert.equal(formatOutputRef("scan", "ports"), "scan.ports");
   assert.throws(() => parseOutputRef("hosts"), PlaybookModelError);
 });
 
 test("input labels describe each binding source", () => {
   assert.equal(
-    inputLabel(makeInput({ name: "x", source: InputSource.OUTPUT, ref: "a.b" })),
+    inputLabel(
+      makeInput({ name: "x", source: InputSource.OUTPUT, ref: "a.b" }),
+    ),
     "x ← a.b",
   );
   assert.equal(
-    inputLabel(makeInput({ name: "x", source: InputSource.VARIABLE, ref: "mode" })),
+    inputLabel(
+      makeInput({ name: "x", source: InputSource.VARIABLE, ref: "mode" }),
+    ),
     "x ← $mode",
   );
   assert.equal(
-    inputLabel(makeInput({ name: "x", source: InputSource.LITERAL, defaultValue: 3 })),
+    inputLabel(
+      makeInput({ name: "x", source: InputSource.LITERAL, defaultValue: 3 }),
+    ),
     "x = 3",
   );
-  assert.equal(actionLabel(makeAction({ kind: "scan", target: "host" })), "scan → host");
+  assert.equal(
+    actionLabel(makeAction({ kind: "scan", target: "host" })),
+    "scan → host",
+  );
 });
 
 test("dag builds stable order and levels", () => {
@@ -394,7 +466,11 @@ test("dag builds stable order and levels", () => {
   assert.equal(isAcyclic(index), true);
   assert.deepEqual(rootsOf(index), ["root"]);
   assert.deepEqual(leavesOf(index), ["sink"]);
-  assert.deepEqual(parallelLevels(diamondSteps), [["root"], ["left", "right"], ["sink"]]);
+  assert.deepEqual(parallelLevels(diamondSteps), [
+    ["root"],
+    ["left", "right"],
+    ["sink"],
+  ]);
 });
 
 test("dag tie-break is lexicographic", () => {
@@ -414,13 +490,20 @@ test("dag detects cycles, self references and unknown dependencies", () => {
   ]);
   assert.equal(isAcyclic(cyclic), false);
   assert.deepEqual(cyclic.cycles, [["a", "b", "c"]]);
-  assert.throws(() => topologicalOrder([
-    makeStep({ id: "a", dependsOn: ["b"] }),
-    makeStep({ id: "b", dependsOn: ["a"] }),
-  ]), DagError);
+  assert.throws(
+    () =>
+      topologicalOrder([
+        makeStep({ id: "a", dependsOn: ["b"] }),
+        makeStep({ id: "b", dependsOn: ["a"] }),
+      ]),
+    DagError,
+  );
   const dangling = buildDag([makeStep({ id: "a", dependsOn: ["ghost"] })]);
   assert.deepEqual(dangling.unknownDependencies, [["a", "ghost"]]);
-  assert.throws(() => topologicalOrder([makeStep({ id: "a", dependsOn: ["ghost"] })]), DagError);
+  assert.throws(
+    () => topologicalOrder([makeStep({ id: "a", dependsOn: ["ghost"] })]),
+    DagError,
+  );
   const selfish = buildDag([makeStep({ id: "a", dependsOn: ["a"] })]);
   assert.deepEqual(selfish.selfDependencies, ["a"]);
   assert.deepEqual(selfish.cycles, [["a"]]);
@@ -453,11 +536,19 @@ test("dag validation reports structured codes", () => {
     makeStep({ id: "source", outputs: ["real"] }),
     makeStep({
       id: "consumer",
-      inputs: [makeInput({ name: "x", source: InputSource.OUTPUT, ref: "source.fake" })],
+      inputs: [
+        makeInput({
+          name: "x",
+          source: InputSource.OUTPUT,
+          ref: "source.fake",
+        }),
+      ],
     }),
     makeStep({
       id: "other",
-      inputs: [makeInput({ name: "x", source: InputSource.OUTPUT, ref: "ghost.real" })],
+      inputs: [
+        makeInput({ name: "x", source: InputSource.OUTPUT, ref: "ghost.real" }),
+      ],
     }),
   ]);
   const bindingCodes = bindingIssues.map((issue) => issue.code);
@@ -484,19 +575,26 @@ test("dag checksum and summary are deterministic", () => {
 });
 
 test("templates reference and render declared variables", () => {
-  assert.deepEqual(templateRefs("host {{ target }} port {{ port }} again {{ target }}"), [
-    "target",
-    "port",
-  ]);
+  assert.deepEqual(
+    templateRefs("host {{ target }} port {{ port }} again {{ target }}"),
+    ["target", "port"],
+  );
   assert.equal(
-    interpolate("host {{ target }}:{{ port }}", { target: "10.0.0.1", port: 443 }),
+    interpolate("host {{ target }}:{{ port }}", {
+      target: "10.0.0.1",
+      port: 443,
+    }),
     "host 10.0.0.1:443",
   );
-  assert.throws(() => interpolate("{{ nope }}", {}), /Unknown template variable/);
+  assert.throws(
+    () => interpolate("{{ nope }}", {}),
+    /Unknown template variable/,
+  );
   assert.throws(() => interpolate("{{ a", { a: 1 }), /unbalanced/);
-  assert.deepEqual(validateTemplate("{{ nope }}", ["known"]).map((i) => i.code), [
-    "unknown_template_ref",
-  ]);
+  assert.deepEqual(
+    validateTemplate("{{ nope }}", ["known"]).map((i) => i.code),
+    ["unknown_template_ref"],
+  );
   assert.deepEqual(validateTemplate("{{ known }}", ["known"]), []);
   assert.equal(validateTemplate("{{ a")[0].code, "invalid_template");
   const checked = interpolateChecked("host {{ target }}", { target: "a" });
@@ -513,14 +611,23 @@ test("conditions are linted without evaluating", () => {
     "threshold",
     "approved",
   ]);
-  assert.deepEqual(conditionNames("defined(mode) and length(items) > 0"), ["mode", "items"]);
+  assert.deepEqual(conditionNames("defined(mode) and length(items) > 0"), [
+    "mode",
+    "items",
+  ]);
   assert.deepEqual(validateCondition("risk >= 2"), []);
   assert.equal(validateCondition("(a and b")[0].code, "invalid_expression");
   assert.equal(validateCondition("a and")[0].code, "invalid_expression");
   assert.equal(validateCondition("a > > b")[0].code, "invalid_expression");
-  assert.equal(validateCondition("'unterminated")[0].code, "invalid_expression");
+  assert.equal(
+    validateCondition("'unterminated")[0].code,
+    "invalid_expression",
+  );
   assert.equal(validateCondition("a @ b")[0].code, "invalid_expression");
-  assert.equal(validateCondition("mystery > 1", ["risk"])[0].code, "unknown_variable");
+  assert.equal(
+    validateCondition("mystery > 1", ["risk"])[0].code,
+    "unknown_variable",
+  );
   assert.equal(describeCondition("risk > 1"), "depends on risk");
   assert.equal(describeCondition("1 + 1"), "unconditional");
 });
@@ -547,13 +654,18 @@ test("layout is deterministic and layered", () => {
     ["root", "left", "right", "sink"],
   );
   assert.equal(layout.edges.length, 4);
-  assert.equal(edgeKey(layout.edges[0]), `${layout.edges[0].source}\u0000${layout.edges[0].target}`);
+  assert.equal(
+    edgeKey(layout.edges[0]),
+    `${layout.edges[0].source}\u0000${layout.edges[0].target}`,
+  );
 });
 
 test("layout supports horizontal direction and empty graphs", () => {
   const index = buildDag(diamondSteps);
   const vertical = layoutPlaybook(index, "triage", { direction: "vertical" });
-  const horizontal = layoutPlaybook(index, "triage", { direction: "horizontal" });
+  const horizontal = layoutPlaybook(index, "triage", {
+    direction: "horizontal",
+  });
   assert.notEqual(vertical.width, horizontal.width);
   assert.equal(layoutPlaybook(buildDag([]), "empty").nodes.length, 0);
   assert.equal(layoutPlaybook(buildDag([]), "empty").levels, 0);
@@ -563,9 +675,15 @@ test("layout options are normalized and validated", () => {
   const options = normalizeLayoutOptions({ gapX: 10 });
   assert.equal(options.gapX, 10);
   assert.equal(options.direction, "vertical");
-  assert.throws(() => normalizeLayoutOptions({ direction: "diagonal" as never }), /direction/);
+  assert.throws(
+    () => normalizeLayoutOptions({ direction: "diagonal" as never }),
+    /direction/,
+  );
   assert.throws(() => normalizeLayoutOptions({ gapX: -1 }), /non-negative/);
-  assert.throws(() => normalizeLayoutOptions({ nodeWidth: 0 }), /positive size/);
+  assert.throws(
+    () => normalizeLayoutOptions({ nodeWidth: 0 }),
+    /positive size/,
+  );
 });
 
 test("layout keyboard navigation wraps deterministically", () => {
@@ -574,7 +692,10 @@ test("layout keyboard navigation wraps deterministically", () => {
   assert.equal(nextNodeId(layout, "root", 1), "left");
   assert.equal(nextNodeId(layout, "sink", 1), "root");
   assert.equal(nextNodeId(layout, "root", -1), "sink");
-  assert.equal(nextNodeId(layoutPlaybook(buildDag([]), "empty"), null, 1), null);
+  assert.equal(
+    nextNodeId(layoutPlaybook(buildDag([]), "empty"), null, 1),
+    null,
+  );
 });
 
 test("trace helpers summarize statuses and progress", () => {
@@ -591,9 +712,18 @@ test("trace helpers summarize statuses and progress", () => {
   });
   assert.equal(traceProgress(trace), 1);
   assert.equal(totalTicks(trace), 6);
-  assert.deepEqual(completedSteps(trace).map((step) => step.stepId), ["a"]);
-  assert.deepEqual(failedSteps(trace).map((step) => step.stepId), ["b"]);
-  assert.deepEqual(stepsByStatus(trace, StepStatus.SKIPPED).map((step) => step.stepId), ["c"]);
+  assert.deepEqual(
+    completedSteps(trace).map((step) => step.stepId),
+    ["a"],
+  );
+  assert.deepEqual(
+    failedSteps(trace).map((step) => step.stepId),
+    ["b"],
+  );
+  assert.deepEqual(
+    stepsByStatus(trace, StepStatus.SKIPPED).map((step) => step.stepId),
+    ["c"],
+  );
   assert.deepEqual(filterSteps(trace, "all").length, 3);
   assert.equal(filterSteps(trace, StepStatus.FAILED).length, 1);
   assert.match(traceSummary(trace), /run-000001 partial ticks=6/);
@@ -625,11 +755,17 @@ test("run history helpers are ordered", () => {
     playbookId: "triage",
     status: sequence === 2 ? RunStatus.FAILED : RunStatus.SUCCEEDED,
     variables: {},
-    trace: { ...sampleTrace(), runId: `run-${String(sequence).padStart(6, "0")}` },
+    trace: {
+      ...sampleTrace(),
+      runId: `run-${String(sequence).padStart(6, "0")}`,
+    },
   });
   const runs = [makeRun(2), makeRun(1)];
   assert.equal(latestRun(runs)?.sequence, 2);
-  assert.deepEqual(runTimeline(runs).map((entry) => entry.sequence), [1, 2]);
+  assert.deepEqual(
+    runTimeline(runs).map((entry) => entry.sequence),
+    [1, 2],
+  );
   assert.equal(runCounts(runs).succeeded, 1);
   assert.equal(runCounts(runs).failed, 1);
   assert.equal(averageTicks(runs), 6);
@@ -647,7 +783,10 @@ test("state reducer manages selection, filters and runs", () => {
   assert.equal(core.selectedStepId, "left");
   core = applyOrchestratorAction(core, { type: "step/hover", id: "root" });
   assert.equal(core.hoveredStepId, "root");
-  core = applyOrchestratorAction(core, { type: "trace/filter", status: StepStatus.FAILED });
+  core = applyOrchestratorAction(core, {
+    type: "trace/filter",
+    status: StepStatus.FAILED,
+  });
   assert.equal(core.statusFilter, StepStatus.FAILED);
   core = applyOrchestratorAction(core, { type: "trace/filter", status: "all" });
   assert.equal(core.statusFilter, "all");
@@ -677,15 +816,30 @@ test("state reducer manages selection, filters and runs", () => {
     },
   });
   assert.equal(core.runs.length, 1);
-  core = applyOrchestratorAction(core, { type: "run/select", runId: "run-000001" });
+  core = applyOrchestratorAction(core, {
+    type: "run/select",
+    runId: "run-000001",
+  });
   assert.equal(core.trace?.runId, "run-000001");
-  core = applyOrchestratorAction(core, { type: "run/select", runId: "run-999999" });
+  core = applyOrchestratorAction(core, {
+    type: "run/select",
+    runId: "run-999999",
+  });
   assert.equal(core.selectedRunId, "run-000001");
-  core = applyOrchestratorAction(core, { type: "layout/direction", direction: "horizontal" });
+  core = applyOrchestratorAction(core, {
+    type: "layout/direction",
+    direction: "horizontal",
+  });
   assert.equal(core.direction, "horizontal");
-  core = applyOrchestratorAction(core, { type: "tab/set", tab: WorkbenchTab.TRACE });
+  core = applyOrchestratorAction(core, {
+    type: "tab/set",
+    tab: WorkbenchTab.TRACE,
+  });
   assert.equal(core.tab, WorkbenchTab.TRACE);
-  core = applyOrchestratorAction(core, { type: "playbook/set", playbook: null });
+  core = applyOrchestratorAction(core, {
+    type: "playbook/set",
+    playbook: null,
+  });
   assert.equal(core.playbook, null);
   assert.equal(core.runs.length, 0);
   assert.equal(core.trace, null);
@@ -707,7 +861,10 @@ test("state selectors derive dag, layout and trace views", () => {
     c: StepStatus.SKIPPED,
   });
   assert.equal(selectVisibleTraceSteps(core).length, 3);
-  core = applyOrchestratorAction(core, { type: "trace/filter", status: StepStatus.FAILED });
+  core = applyOrchestratorAction(core, {
+    type: "trace/filter",
+    status: StepStatus.FAILED,
+  });
   assert.equal(selectVisibleTraceSteps(core).length, 1);
   assert.equal(selectRun(core), null);
   assert.equal(selectCanRun(initialOrchestratorCore()), false);
@@ -750,7 +907,10 @@ test("api failure helpers are structured", () => {
 test("api urls sort query parameters", () => {
   assert.equal(queryString({ b: 2, a: 1, skip: undefined }), "?a=1&b=2");
   assert.equal(queryString(), "");
-  assert.equal(routeUrl("local://x", "playbook.get", { id: "a b" }), "local://x/playbook.get?id=a%20b");
+  assert.equal(
+    routeUrl("local://x", "playbook.get", { id: "a b" }),
+    "local://x/playbook.get?id=a%20b",
+  );
 });
 
 test("client caches etags and reuses cached envelopes on 304", async () => {
@@ -806,7 +966,10 @@ test("client decodes successful envelopes", async () => {
       );
     }
     if (url.pathname.endsWith("playbook.validate")) {
-      return successResponse({ ok: false, issues: [{ code: "x", message: "X", path: "p" }] });
+      return successResponse({
+        ok: false,
+        issues: [{ code: "x", message: "X", path: "p" }],
+      });
     }
     if (url.pathname.endsWith("playbook.plan")) {
       return successResponse({
@@ -856,7 +1019,13 @@ test("client decodes successful envelopes", async () => {
     }
     if (url.pathname.endsWith("playbook.schedules")) {
       return successResponse([
-        { id: "hourly", playbook_id: "triage", interval_ticks: 5, enabled: true, next_tick: 0 },
+        {
+          id: "hourly",
+          playbook_id: "triage",
+          interval_ticks: 5,
+          enabled: true,
+          next_tick: 0,
+        },
       ]);
     }
     if (url.pathname.endsWith("playbook.snapshot")) {
@@ -902,7 +1071,9 @@ test("client surfaces structured errors", async () => {
       error.status === 400,
   );
 
-  const invalidEnvelope = new PlaybookClient({ transport: async () => new Response(JSON.stringify({ nope: true })) });
+  const invalidEnvelope = new PlaybookClient({
+    transport: async () => new Response(JSON.stringify({ nope: true })),
+  });
   await assert.rejects(() => invalidEnvelope.health(), /not an envelope/);
 
   const noTransport = new PlaybookClient();

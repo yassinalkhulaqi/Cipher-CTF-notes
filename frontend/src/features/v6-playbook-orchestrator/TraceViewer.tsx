@@ -53,7 +53,9 @@ function StepRow({
             {statusGlyph(step.status)}
           </span>
           <span className="po-trace__id">{step.stepId}</span>
-          <span className={`po-badge po-badge--${tone}`}>{statusLabel(step.status)}</span>
+          <span className={`po-badge po-badge--${tone}`}>
+            {statusLabel(step.status)}
+          </span>
         </button>
         <span className="po-trace__meta">
           {step.ticks} tick(s)
@@ -65,7 +67,8 @@ function StepRow({
           {step.message}
         </p>
       ) : null}
-      {step.resolvedInputs.length > 0 || Object.keys(step.outputs).length > 0 ? (
+      {step.resolvedInputs.length > 0 ||
+      Object.keys(step.outputs).length > 0 ? (
         <details className="po-trace__details">
           <summary>{`Details for ${heading}`}</summary>
           {step.resolvedInputs.length > 0 ? (
@@ -140,7 +143,11 @@ export function TraceViewer({
           <span className="po-progress__label">{progress}%</span>
         </div>
       </header>
-      <div className="po-trace__filters" role="group" aria-label="Filter steps by status">
+      <div
+        className="po-trace__filters"
+        role="group"
+        aria-label="Filter steps by status"
+      >
         <button
           type="button"
           className="po-chip"
