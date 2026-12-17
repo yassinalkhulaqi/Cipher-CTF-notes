@@ -660,6 +660,8 @@ class SearchIndex:
             title=document.title,
             score=candidate.score,
             matched_terms=candidate.matched_terms,
+            tags=document.tags,
+            fields=tuple(document.fields),
             snippet=snippet,
             breakdown=candidate.breakdown,
             revision=document.revision,

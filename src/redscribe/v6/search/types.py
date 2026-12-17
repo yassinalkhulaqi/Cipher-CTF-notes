@@ -1107,6 +1107,8 @@ class SearchHit:
     title: str
     score: float
     matched_terms: tuple[str, ...] = ()
+    tags: tuple[str, ...] = ()
+    fields: tuple[str, ...] = ()
     snippet: Snippet = field(default_factory=lambda: Snippet(text=""))
     breakdown: ScoreBreakdown = field(default_factory=ScoreBreakdown)
     revision: int = 1
@@ -1120,6 +1122,8 @@ class SearchHit:
             raise ValueError("Hit score must be numeric")
         object.__setattr__(self, "score", float(self.score))
         object.__setattr__(self, "matched_terms", tuple(self.matched_terms))
+        object.__setattr__(self, "tags", tuple(self.tags))
+        object.__setattr__(self, "fields", tuple(self.fields))
         if not isinstance(self.snippet, Snippet):
             raise ValueError("Hit snippet must be a Snippet")
         if not isinstance(self.breakdown, ScoreBreakdown):
@@ -1138,6 +1142,8 @@ class SearchHit:
             "title": self.title,
             "score": self.score,
             "matched_terms": list(self.matched_terms),
+            "tags": list(self.tags),
+            "fields": list(self.fields),
             "snippet": self.snippet.as_dict(),
             "breakdown": self.breakdown.as_dict(),
             "revision": self.revision,
