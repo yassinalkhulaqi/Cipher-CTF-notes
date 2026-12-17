@@ -56,7 +56,7 @@ where = ["src"]
 redscribe = ["py.typed", "ui/web/static/*", "ui/web/static/assets/*"]
 
 [tool.pytest.ini_options]
-addopts = "-ra --strict-markers --strict-config"
+addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 testpaths = ["tests"]
 filterwarnings = ["error"]
 
