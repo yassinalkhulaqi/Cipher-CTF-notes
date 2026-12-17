@@ -8,7 +8,12 @@
 
 import { useId, useMemo, useRef, type KeyboardEvent } from "react";
 
-import { orderedNodes, type LayoutNode, type PlaybookLayout, edgeLabel } from "./layout";
+import {
+  orderedNodes,
+  type LayoutNode,
+  type PlaybookLayout,
+  edgeLabel,
+} from "./layout";
 import { StepStatus, statusGlyph, statusLabel } from "./types";
 
 export interface PlaybookCanvasProps {
@@ -58,7 +63,10 @@ export function PlaybookCanvas({
     focusNode(next.id);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<SVGGElement>, node: LayoutNode): void => {
+  const handleKeyDown = (
+    event: KeyboardEvent<SVGGElement>,
+    node: LayoutNode,
+  ): void => {
     switch (event.key) {
       case "Enter":
       case " ":
@@ -204,7 +212,8 @@ export function PlaybookCanvas({
                   {node.label}
                 </text>
                 <title>
-                  {node.id}: {statusLabel(status)} · {node.dependencies.length} dependenc
+                  {node.id}: {statusLabel(status)} · {node.dependencies.length}{" "}
+                  dependenc
                   {node.dependencies.length === 1 ? "y" : "ies"}
                 </title>
               </g>

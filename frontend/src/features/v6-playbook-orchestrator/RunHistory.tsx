@@ -3,11 +3,7 @@
  * aggregate outcomes. Selecting a run restores its trace in the viewer.
  */
 
-import {
-  RunStatus,
-  runStatusLabel,
-  type RunRecord,
-} from "./types";
+import { RunStatus, runStatusLabel, type RunRecord } from "./types";
 import { runCounts } from "./trace";
 
 export interface RunHistoryProps {
@@ -46,7 +42,9 @@ export function RunHistory({
   ariaLabel = "Run history",
 }: RunHistoryProps): JSX.Element {
   const counts = runCounts(runs);
-  const ordered = [...runs].sort((left, right) => right.sequence - left.sequence);
+  const ordered = [...runs].sort(
+    (left, right) => right.sequence - left.sequence,
+  );
   return (
     <section className="po-history" aria-label={ariaLabel}>
       <header className="po-history__header">
@@ -85,7 +83,9 @@ export function RunHistory({
                   onClick={() => onSelect?.(record.runId)}
                   disabled={onSelect === undefined}
                 >
-                  <span className="po-history__sequence">#{record.sequence}</span>
+                  <span className="po-history__sequence">
+                    #{record.sequence}
+                  </span>
                   <span className="po-history__id">{record.runId}</span>
                   <span className={`po-badge po-badge--${tone}`}>
                     {runStatusLabel(record.status)}

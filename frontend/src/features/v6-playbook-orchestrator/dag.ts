@@ -72,14 +72,18 @@ function adjacencyOf(steps: readonly StepSpec[]): Adjacency {
       dependents.set(dependency, group);
     }
   }
-  for (const [key, group] of dependents) dependents.set(key, [...new Set(group)].sort());
+  for (const [key, group] of dependents)
+    dependents.set(key, [...new Set(group)].sort());
   return { dependencies, dependents };
 }
 
 function kahn(adjacency: Adjacency): string[] {
   const indegree = new Map<string, number>();
   for (const [id, deps] of adjacency.dependencies) {
-    indegree.set(id, deps.filter((dep) => adjacency.dependencies.has(dep)).length);
+    indegree.set(
+      id,
+      deps.filter((dep) => adjacency.dependencies.has(dep)).length,
+    );
   }
   const ready = [...indegree.entries()]
     .filter(([, degree]) => degree === 0)
@@ -129,7 +133,9 @@ function cyclesOf(adjacency: Adjacency, limit = MAX_CYCLES): string[][] {
     for (const dependent of adjacency.dependents.get(node) ?? []) {
       if (!color.has(dependent)) continue;
       if (color.get(dependent) === 1) {
-        const cycle = normalizeCycle(stack.slice(positions.get(dependent) ?? 0));
+        const cycle = normalizeCycle(
+          stack.slice(positions.get(dependent) ?? 0),
+        );
         found.set(cycle.join("\u0000"), cycle);
         if (found.size >= limit) break;
       } else if (color.get(dependent) === 0) {
@@ -149,23 +155,26 @@ function cyclesOf(adjacency: Adjacency, limit = MAX_CYCLES): string[][] {
   );
 }
 
-function levelsOf(
-  adjacency: Adjacency,
-  order: readonly string[],
-): string[][] {
+function levelsOf(adjacency: Adjacency, order: readonly string[]): string[][] {
   const depth = new Map<string, number>();
   for (const id of order) {
     const deps = (adjacency.dependencies.get(id) ?? []).filter((dep) =>
       depth.has(dep),
     );
-    depth.set(id, deps.length === 0 ? 0 : 1 + Math.max(...deps.map((dep) => depth.get(dep) ?? 0)));
+    depth.set(
+      id,
+      deps.length === 0
+        ? 0
+        : 1 + Math.max(...deps.map((dep) => depth.get(dep) ?? 0)),
+    );
   }
   if (depth.size === 0) return [];
   const grouped: string[][] = Array.from(
     { length: Math.max(...depth.values()) + 1 },
     () => [],
   );
-  for (const id of [...depth.keys()].sort()) grouped[depth.get(id) ?? 0].push(id);
+  for (const id of [...depth.keys()].sort())
+    grouped[depth.get(id) ?? 0].push(id);
   return grouped;
 }
 
@@ -185,7 +194,9 @@ export function buildDag(steps: readonly StepSpec[]): DagIndex {
   const unknownDependencies: [string, string][] = [];
   const selfDependencies: string[] = [];
   for (const id of [...adjacency.dependencies.keys()].sort()) {
-    for (const dependency of [...(adjacency.dependencies.get(id) ?? [])].sort()) {
+    for (const dependency of [
+      ...(adjacency.dependencies.get(id) ?? []),
+    ].sort()) {
       if (dependency === id) selfDependencies.push(id);
       else if (!adjacency.dependencies.has(dependency)) {
         unknownDependencies.push([id, dependency]);
@@ -194,13 +205,17 @@ export function buildDag(steps: readonly StepSpec[]): DagIndex {
   }
   const cycles = cyclesOf(adjacency);
   const order =
-    cycles.length === 0 && unknownDependencies.length === 0 && duplicateIds.length === 0
+    cycles.length === 0 &&
+    unknownDependencies.length === 0 &&
+    duplicateIds.length === 0
       ? kahn(adjacency)
       : [];
   const levels = order.length > 0 ? levelsOf(adjacency, order) : [];
   const edges: DagEdge[] = [];
   for (const id of [...adjacency.dependencies.keys()].sort()) {
-    for (const dependency of [...(adjacency.dependencies.get(id) ?? [])].sort()) {
+    for (const dependency of [
+      ...(adjacency.dependencies.get(id) ?? []),
+    ].sort()) {
       edges.push({ source: dependency, target: id });
     }
   }
@@ -302,10 +317,14 @@ export function longestChain(index: DagIndex): string[] {
     const winner =
       candidates.length === 0
         ? [id]
-        : candidates.sort((left, right) => key(right).localeCompare(key(left)))[0];
+        : candidates.sort((left, right) =>
+            key(right).localeCompare(key(left)),
+          )[0];
     best.set(id, winner);
   }
-  return [...best.values()].sort((left, right) => key(right).localeCompare(key(left)))[0];
+  return [...best.values()].sort((left, right) =>
+    key(right).localeCompare(key(left)),
+  )[0];
 }
 
 export function validateDag(steps: readonly StepSpec[]): ValidationIssue[] {
@@ -313,7 +332,11 @@ export function validateDag(steps: readonly StepSpec[]): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   for (const id of index.duplicateIds) {
     issues.push(
-      validationIssue(DAG_CODES.duplicateStep, `Duplicate step id: ${id}`, `steps.${id}.id`),
+      validationIssue(
+        DAG_CODES.duplicateStep,
+        `Duplicate step id: ${id}`,
+        `steps.${id}.id`,
+      ),
     );
   }
   for (const [stepId, dependency] of index.unknownDependencies) {
@@ -346,19 +369,26 @@ export function validateDag(steps: readonly StepSpec[]): ValidationIssue[] {
   return issues;
 }
 
-export function validateBindings(steps: readonly StepSpec[]): ValidationIssue[] {
+export function validateBindings(
+  steps: readonly StepSpec[],
+): ValidationIssue[] {
   const index = buildDag(steps);
   const issues: ValidationIssue[] = [];
   for (const step of index.steps) {
     for (const input of step.inputs) {
       if (input.source !== InputSource.OUTPUT) continue;
       const path = `steps.${step.id}.inputs.${input.name}`;
-      const match = /^([A-Za-z0-9][A-Za-z0-9._-]*)[.:]([A-Za-z_][A-Za-z0-9_-]*)$/.exec(
-        input.ref,
-      );
+      const match =
+        /^([A-Za-z0-9][A-Za-z0-9._-]*)[.:]([A-Za-z_][A-Za-z0-9_-]*)$/.exec(
+          input.ref,
+        );
       if (match === null) {
         issues.push(
-          validationIssue("invalid_reference", "Output input requires a step.output reference", path),
+          validationIssue(
+            "invalid_reference",
+            "Output input requires a step.output reference",
+            path,
+          ),
         );
         continue;
       }
@@ -397,7 +427,9 @@ export function validateBindings(steps: readonly StepSpec[]): ValidationIssue[] 
   return issues;
 }
 
-export function validatePlaybookGraph(steps: readonly StepSpec[]): ValidationIssue[] {
+export function validatePlaybookGraph(
+  steps: readonly StepSpec[],
+): ValidationIssue[] {
   return [...validateDag(steps), ...validateBindings(steps)];
 }
 

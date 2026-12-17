@@ -176,7 +176,11 @@ export function envelopeOf<T>(
 export function isEnvelope(value: unknown): value is ApiEnvelope<unknown> {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Record<string, unknown>;
-  return "data" in candidate && typeof candidate.meta === "object" && candidate.meta !== null;
+  return (
+    "data" in candidate &&
+    typeof candidate.meta === "object" &&
+    candidate.meta !== null
+  );
 }
 
 export function failureOf(
@@ -193,7 +197,8 @@ export function failureOf(
 export function isFailure(value: unknown): value is ApiFailure {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Record<string, unknown>;
-  if (typeof candidate.error !== "object" || candidate.error === null) return false;
+  if (typeof candidate.error !== "object" || candidate.error === null)
+    return false;
   const error = candidate.error as Record<string, unknown>;
   return typeof error.code === "string" && typeof error.message === "string";
 }
@@ -228,7 +233,9 @@ export function queryString(
   for (const key of Object.keys(query).sort()) {
     const value = query[key];
     if (value === undefined) continue;
-    parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+    parts.push(
+      `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`,
+    );
   }
   return parts.length === 0 ? "" : `?${parts.join("&")}`;
 }
@@ -302,7 +309,8 @@ export class PlaybookClient {
     const request = new Request(url, {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body:
+        options.body === undefined ? undefined : JSON.stringify(options.body),
     });
     this.requests.push(request);
     const response = await this.transport(request);
@@ -349,7 +357,10 @@ export class PlaybookClient {
       );
     }
     const envelope = payload as ApiEnvelope<T>;
-    this.cache.set(route, { envelope: envelope as ApiEnvelope<unknown>, status: response.status });
+    this.cache.set(route, {
+      envelope: envelope as ApiEnvelope<unknown>,
+      status: response.status,
+    });
     if (envelope.meta.etag) this.etags.set(route, envelope.meta.etag);
     return envelope.data;
   }
@@ -391,7 +402,9 @@ export class PlaybookClient {
 
   async validate(playbookId: string): Promise<ValidationIssue[]> {
     const data = asRecord(
-      await this.call<unknown>("playbook.validate", { query: { id: playbookId } }),
+      await this.call<unknown>("playbook.validate", {
+        query: { id: playbookId },
+      }),
     );
     return issuesFromWire(data.issues);
   }
@@ -438,13 +451,17 @@ export class PlaybookClient {
 
   async runGet(runId: string): Promise<RunRecord> {
     return runRecordFromWire(
-      await this.call<unknown>("playbook.run.get", { query: { run_id: runId } }),
+      await this.call<unknown>("playbook.run.get", {
+        query: { run_id: runId },
+      }),
     );
   }
 
   async rollback(runId: string): Promise<RollbackWire> {
     const data = asRecord(
-      await this.call<unknown>("playbook.rollback", { query: { run_id: runId } }),
+      await this.call<unknown>("playbook.rollback", {
+        query: { run_id: runId },
+      }),
     );
     return {
       run_id: String(data.run_id ?? ""),

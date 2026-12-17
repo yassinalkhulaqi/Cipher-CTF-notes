@@ -172,7 +172,8 @@
   border: 1px solid var(--po-border);
   border-radius: var(--po-radius);
   background:
-    radial-gradient(circle at 1px 1px, var(--po-surface-3) 1px, transparent 0) 0 0 / 22px 22px,
+    radial-gradient(circle at 1px 1px, var(--po-surface-3) 1px, transparent 0) 0
+      0 / 22px 22px,
     var(--po-bg);
 }
 
@@ -216,7 +217,9 @@
   fill: var(--po-surface-2);
   stroke: var(--po-border);
   stroke-width: 1.2;
-  transition: stroke 120ms ease, fill 120ms ease;
+  transition:
+    stroke 120ms ease,
+    fill 120ms ease;
 }
 
 .po-node--hovered .po-node__box {

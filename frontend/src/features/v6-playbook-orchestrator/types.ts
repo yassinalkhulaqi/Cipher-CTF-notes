@@ -68,7 +68,8 @@ export const FAILURE_MODES: readonly FailureMode[] = Object.values(FailureMode);
 export const VARIABLE_SCOPES: readonly VariableScope[] =
   Object.values(VariableScope);
 export const INPUT_SOURCES: readonly InputSource[] = Object.values(InputSource);
-export const WORKBENCH_TABS: readonly WorkbenchTab[] = Object.values(WorkbenchTab);
+export const WORKBENCH_TABS: readonly WorkbenchTab[] =
+  Object.values(WorkbenchTab);
 
 export const API_VERSION = "6.0";
 export const PLAYBOOK_SCHEMA_VERSION = "1.0";
@@ -88,7 +89,8 @@ export const DEFAULT_NODE_HEIGHT = 48;
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const ACTION_PATTERN = /^[a-z][a-z0-9_]*$/;
-const OUTPUT_REF_PATTERN = /^([A-Za-z0-9][A-Za-z0-9._-]*)[.:]([A-Za-z_][A-Za-z0-9_-]*)$/;
+const OUTPUT_REF_PATTERN =
+  /^([A-Za-z0-9][A-Za-z0-9._-]*)[.:]([A-Za-z_][A-Za-z0-9_-]*)$/;
 
 const SCOPE_RANK: Record<VariableScope, number> = {
   [VariableScope.DEFAULT]: 0,
@@ -156,7 +158,8 @@ export function parseStepStatus(value: unknown): StepStatus {
 
 export function isRunStatus(value: unknown): value is RunStatus {
   return (
-    typeof value === "string" && (RUN_STATUSES as readonly string[]).includes(value)
+    typeof value === "string" &&
+    (RUN_STATUSES as readonly string[]).includes(value)
   );
 }
 
@@ -171,7 +174,8 @@ export function parseRunStatus(value: unknown): RunStatus {
 
 export function isFailureMode(value: unknown): value is FailureMode {
   return (
-    typeof value === "string" && (FAILURE_MODES as readonly string[]).includes(value)
+    typeof value === "string" &&
+    (FAILURE_MODES as readonly string[]).includes(value)
   );
 }
 
@@ -202,7 +206,8 @@ export function parseVariableScope(value: unknown): VariableScope {
 
 export function isInputSource(value: unknown): value is InputSource {
   return (
-    typeof value === "string" && (INPUT_SOURCES as readonly string[]).includes(value)
+    typeof value === "string" &&
+    (INPUT_SOURCES as readonly string[]).includes(value)
   );
 }
 
@@ -259,7 +264,12 @@ export function failureModeLabel(mode: FailureMode): string {
   return FAILURE_LABELS[mode];
 }
 
-export type StatusTone = "neutral" | "active" | "success" | "warning" | "danger";
+export type StatusTone =
+  | "neutral"
+  | "active"
+  | "success"
+  | "warning"
+  | "danger";
 
 export function statusTone(status: StepStatus): StatusTone {
   switch (status) {
@@ -303,7 +313,9 @@ export function validateIdentifier(raw: unknown, label = "id"): string {
 
 export function validateName(raw: unknown, label = "name"): string {
   if (typeof raw !== "string" || !NAME_PATTERN.test(raw)) {
-    throw new PlaybookModelError(`${label} is not a valid identifier: ${String(raw)}`);
+    throw new PlaybookModelError(
+      `${label} is not a valid identifier: ${String(raw)}`,
+    );
   }
   return raw;
 }
@@ -321,10 +333,15 @@ export function normalizeActionKind(raw: string): string {
   return normalized;
 }
 
-export function parseOutputRef(raw: string): { stepId: string; output: string } {
+export function parseOutputRef(raw: string): {
+  stepId: string;
+  output: string;
+} {
   const match = OUTPUT_REF_PATTERN.exec(raw.trim());
   if (match === null) {
-    throw new PlaybookModelError(`Output reference must be 'step.output': ${raw}`);
+    throw new PlaybookModelError(
+      `Output reference must be 'step.output': ${raw}`,
+    );
   }
   return { stepId: match[1], output: match[2] };
 }
@@ -345,7 +362,9 @@ export function validationIssue(
   path = "",
 ): ValidationIssue {
   if (code.trim().length === 0 || message.trim().length === 0) {
-    throw new PlaybookModelError("Validation issue code and message cannot be blank");
+    throw new PlaybookModelError(
+      "Validation issue code and message cannot be blank",
+    );
   }
   return { code, message, path };
 }
@@ -489,7 +508,9 @@ export function makeInput(
   if (source === InputSource.OUTPUT && ref.length > 0) parseOutputRef(ref);
   if (source === InputSource.VARIABLE && ref.length > 0) validateName(ref);
   if (source === InputSource.LITERAL && ref.length > 0) {
-    throw new PlaybookModelError("Literal inputs carry their value in defaultValue");
+    throw new PlaybookModelError(
+      "Literal inputs carry their value in defaultValue",
+    );
   }
   return {
     name: validateName(overrides.name, "input name"),
@@ -500,28 +521,52 @@ export function makeInput(
   };
 }
 
-export function makeStep(overrides: Partial<StepSpec> & { id: string }): StepSpec {
+export function makeStep(
+  overrides: Partial<StepSpec> & { id: string },
+): StepSpec {
   const inputs = (overrides.inputs ?? []).map((entry) => makeInput(entry));
   const names = new Set(inputs.map((entry) => entry.name));
   if (names.size !== inputs.length) {
-    throw new PlaybookModelError(`Step ${overrides.id} has duplicate input names`);
+    throw new PlaybookModelError(
+      `Step ${overrides.id} has duplicate input names`,
+    );
   }
-  const outputs = [...new Set((overrides.outputs ?? []).map((name) => validateName(name, "output")))];
+  const outputs = [
+    ...new Set(
+      (overrides.outputs ?? []).map((name) => validateName(name, "output")),
+    ),
+  ];
   if (outputs.length !== (overrides.outputs ?? []).length) {
-    throw new PlaybookModelError(`Step ${overrides.id} has duplicate output names`);
+    throw new PlaybookModelError(
+      `Step ${overrides.id} has duplicate output names`,
+    );
   }
   const dependsOn = [
-    ...new Set((overrides.dependsOn ?? []).map((dep) => validateIdentifier(dep, "dependency"))),
+    ...new Set(
+      (overrides.dependsOn ?? []).map((dep) =>
+        validateIdentifier(dep, "dependency"),
+      ),
+    ),
   ];
   if (dependsOn.length !== (overrides.dependsOn ?? []).length) {
-    throw new PlaybookModelError(`Step ${overrides.id} has duplicate dependencies`);
+    throw new PlaybookModelError(
+      `Step ${overrides.id} has duplicate dependencies`,
+    );
   }
   if (dependsOn.length > MAX_DEPENDENCIES) {
-    throw new PlaybookModelError(`Step ${overrides.id} declares too many dependencies`);
+    throw new PlaybookModelError(
+      `Step ${overrides.id} declares too many dependencies`,
+    );
   }
   const failAttempts = overrides.failAttempts ?? 0;
-  if (!Number.isInteger(failAttempts) || failAttempts < 0 || failAttempts > 10) {
-    throw new PlaybookModelError("failAttempts must be an integer between 0 and 10");
+  if (
+    !Number.isInteger(failAttempts) ||
+    failAttempts < 0 ||
+    failAttempts > 10
+  ) {
+    throw new PlaybookModelError(
+      "failAttempts must be an integer between 0 and 10",
+    );
   }
   const title = (overrides.title ?? `Step ${overrides.id}`).trim();
   if (title.length === 0 || title.length > MAX_TITLE_LENGTH) {
@@ -540,7 +585,9 @@ export function makeStep(overrides: Partial<StepSpec> & { id: string }): StepSpe
   };
 }
 
-export function makeVariable(overrides: Partial<Variable> & { name: string }): Variable {
+export function makeVariable(
+  overrides: Partial<Variable> & { name: string },
+): Variable {
   return {
     name: validateName(overrides.name, "variable name"),
     value: overrides.value ?? null,
@@ -548,10 +595,14 @@ export function makeVariable(overrides: Partial<Variable> & { name: string }): V
   };
 }
 
-export function makePolicy(overrides: Partial<FailurePolicy> = {}): FailurePolicy {
+export function makePolicy(
+  overrides: Partial<FailurePolicy> = {},
+): FailurePolicy {
   const maxAttempts = overrides.maxAttempts ?? 1;
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 10) {
-    throw new PlaybookModelError("maxAttempts must be an integer between 1 and 10");
+    throw new PlaybookModelError(
+      "maxAttempts must be an integer between 1 and 10",
+    );
   }
   return {
     mode: parseFailureMode(overrides.mode ?? FailureMode.STOP),
@@ -559,14 +610,22 @@ export function makePolicy(overrides: Partial<FailurePolicy> = {}): FailurePolic
   };
 }
 
-export function makePlaybook(overrides: Partial<Playbook> & { id: string }): Playbook {
+export function makePlaybook(
+  overrides: Partial<Playbook> & { id: string },
+): Playbook {
   const steps = (overrides.steps ?? []).map((entry) => makeStep(entry));
   if (steps.length > MAX_STEPS) {
-    throw new PlaybookModelError(`Playbooks support at most ${MAX_STEPS} steps`);
+    throw new PlaybookModelError(
+      `Playbooks support at most ${MAX_STEPS} steps`,
+    );
   }
-  const variables = (overrides.variables ?? []).map((entry) => makeVariable(entry));
+  const variables = (overrides.variables ?? []).map((entry) =>
+    makeVariable(entry),
+  );
   if (variables.length > MAX_VARIABLES) {
-    throw new PlaybookModelError(`Playbooks support at most ${MAX_VARIABLES} variables`);
+    throw new PlaybookModelError(
+      `Playbooks support at most ${MAX_VARIABLES} variables`,
+    );
   }
   const seen = new Set<string>();
   for (const variable of variables) {
@@ -591,7 +650,13 @@ export function makePlaybook(overrides: Partial<Playbook> & { id: string }): Pla
     steps,
     variables,
     policy: makePolicy(overrides.policy),
-    tags: [...new Set((overrides.tags ?? []).map((tag) => tag.trim().toLowerCase()).filter(Boolean))],
+    tags: [
+      ...new Set(
+        (overrides.tags ?? [])
+          .map((tag) => tag.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ],
     version,
   };
 }
@@ -608,7 +673,9 @@ export function variableNames(playbook: Playbook): string[] {
   return [
     ...new Set([
       ...playbook.variables.map((entry) => entry.name),
-      ...playbook.steps.flatMap((step) => step.variables.map((entry) => entry.name)),
+      ...playbook.steps.flatMap((step) =>
+        step.variables.map((entry) => entry.name),
+      ),
     ]),
   ].sort();
 }
@@ -617,7 +684,10 @@ export function variableNames(playbook: Playbook): string[] {
 export function resolveVariables(
   entries: readonly Variable[],
 ): Map<string, { value: JsonValue; scope: VariableScope }> {
-  const resolved = new Map<string, { value: JsonValue; scope: VariableScope }>();
+  const resolved = new Map<
+    string,
+    { value: JsonValue; scope: VariableScope }
+  >();
   const ordered = entries
     .map((entry, index) => ({ entry, index }))
     .sort(
@@ -653,8 +723,10 @@ export function actionLabel(action: ActionDescriptor): string {
 }
 
 export function inputLabel(input: InputBinding): string {
-  if (input.source === InputSource.OUTPUT) return `${input.name} ← ${input.ref}`;
-  if (input.source === InputSource.VARIABLE) return `${input.name} ← $${input.ref}`;
+  if (input.source === InputSource.OUTPUT)
+    return `${input.name} ← ${input.ref}`;
+  if (input.source === InputSource.VARIABLE)
+    return `${input.name} ← $${input.ref}`;
   return `${input.name} = ${renderJsonScalar(input.defaultValue)}`;
 }
 
@@ -754,8 +826,14 @@ function asJson(value: unknown): JsonValue {
   return jsonNormalize(value);
 }
 
-export function actionToWire(action: ActionDescriptor): Record<string, unknown> {
-  return { kind: action.kind, target: action.target, params: { ...action.params } };
+export function actionToWire(
+  action: ActionDescriptor,
+): Record<string, unknown> {
+  return {
+    kind: action.kind,
+    target: action.target,
+    params: { ...action.params },
+  };
 }
 
 export function actionFromWire(raw: unknown): ActionDescriptor {
@@ -913,7 +991,9 @@ export function executionTraceFromWire(raw: unknown): ExecutionTrace {
   };
 }
 
-export function resolvedInputToWire(input: ResolvedInput): Record<string, unknown> {
+export function resolvedInputToWire(
+  input: ResolvedInput,
+): Record<string, unknown> {
   return {
     name: input.name,
     source: input.source,
@@ -936,7 +1016,9 @@ export function stepTraceToWire(step: StepTrace): Record<string, unknown> {
   };
 }
 
-export function executionTraceToWire(trace: ExecutionTrace): Record<string, unknown> {
+export function executionTraceToWire(
+  trace: ExecutionTrace,
+): Record<string, unknown> {
   return {
     run_id: trace.runId,
     playbook_id: trace.playbookId,
