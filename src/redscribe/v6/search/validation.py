@@ -22,6 +22,7 @@ from redscribe.v6.search.types import (
     MAX_FIELD_VALUE,
     MAX_ID_LENGTH,
     MAX_LIMIT,
+    MAX_QUERY_LENGTH,
     MAX_SNIPPET_LENGTH,
     MAX_TAG_LENGTH,
     MAX_TAGS,
@@ -280,8 +281,6 @@ def validate_query_text(raw: object, path: str = "query") -> ValidationReport:
     report = ValidationReport()
     if not isinstance(raw, str):
         return report.add(_issue(CODE_INVALID_TYPE, "Query must be a string", path))
-    from redscribe.v6.search.types import MAX_QUERY_LENGTH
-
     if len(raw) > MAX_QUERY_LENGTH:
         report.add(_issue(CODE_TOO_LONG, f"Query exceeds {MAX_QUERY_LENGTH} characters", path))
     depth = 0
