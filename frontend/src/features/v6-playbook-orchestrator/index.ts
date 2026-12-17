@@ -145,4 +145,7 @@ export { PlaybookCanvas, type PlaybookCanvasProps } from "./PlaybookCanvas";
 export { TraceViewer, type TraceViewerProps } from "./TraceViewer";
 export { RunHistory, type RunHistoryProps } from "./RunHistory";
 export { StepInspector, type StepInspectorProps } from "./StepInspector";
-export { PlaybookWorkbench, type PlaybookWorkbenchProps } from "./PlaybookWorkbench";
+export {
+  PlaybookWorkbench,
+  type PlaybookWorkbenchProps,
+} from "./PlaybookWorkbench";

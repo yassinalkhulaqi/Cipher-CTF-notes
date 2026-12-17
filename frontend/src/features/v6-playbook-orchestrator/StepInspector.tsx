@@ -30,7 +30,10 @@ export function StepInspector({
 }: StepInspectorProps): JSX.Element {
   if (step === null) {
     return (
-      <aside className="po-inspector po-inspector--empty" aria-label={ariaLabel}>
+      <aside
+        className="po-inspector po-inspector--empty"
+        aria-label={ariaLabel}
+      >
         <p className="po-inspector__empty-title">No step selected</p>
         <p className="po-inspector__empty-hint">
           Select a node in the graph to inspect its contract.
@@ -56,7 +59,9 @@ export function StepInspector({
         <dt>Action</dt>
         <dd>{actionLabel(step.action)}</dd>
         <dt>Dependencies</dt>
-        <dd>{step.dependsOn.length === 0 ? "none" : step.dependsOn.join(", ")}</dd>
+        <dd>
+          {step.dependsOn.length === 0 ? "none" : step.dependsOn.join(", ")}
+        </dd>
         <dt>Outputs</dt>
         <dd>{step.outputs.length === 0 ? "none" : step.outputs.join(", ")}</dd>
         <dt>Condition</dt>
@@ -88,7 +93,8 @@ export function StepInspector({
           <ul className="po-inspector__variables">
             {step.variables.map((variable) => (
               <li key={`${variable.name}-${variable.scope}`}>
-                <code>{variable.name}</code> = {String(variable.value)} ({variable.scope})
+                <code>{variable.name}</code> = {String(variable.value)} (
+                {variable.scope})
               </li>
             ))}
           </ul>
@@ -101,7 +107,9 @@ export function StepInspector({
             {trace.ticks} tick(s), {trace.attempts} attempt(s)
             {trace.message ? ` · ${trace.message}` : ""}
           </p>
-          {trace.resolvedInputs.some((input) => input.source === InputSource.OUTPUT) ? (
+          {trace.resolvedInputs.some(
+            (input) => input.source === InputSource.OUTPUT,
+          ) ? (
             <ul className="po-inspector__resolved">
               {trace.resolvedInputs
                 .filter((input) => input.source === InputSource.OUTPUT)
@@ -116,7 +124,10 @@ export function StepInspector({
         </section>
       ) : null}
       {relevant.length > 0 ? (
-        <section className="po-inspector__section" aria-label="Validation issues">
+        <section
+          className="po-inspector__section"
+          aria-label="Validation issues"
+        >
           <h4 className="po-inspector__section-title">Issues</h4>
           <ul className="po-inspector__issues">
             {relevant.map((issue, position) => (

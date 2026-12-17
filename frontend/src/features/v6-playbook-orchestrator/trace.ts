@@ -21,7 +21,10 @@ import {
   statusTone,
 } from "./types";
 
-export function stepOf(trace: ExecutionTrace, stepId: string): StepTrace | null {
+export function stepOf(
+  trace: ExecutionTrace,
+  stepId: string,
+): StepTrace | null {
   return trace.steps.find((step) => step.stepId === stepId) ?? null;
 }
 
@@ -35,7 +38,9 @@ export function traceCounts(trace: ExecutionTrace): Record<StepStatus, number> {
 
 export function traceProgress(trace: ExecutionTrace): number {
   if (trace.steps.length === 0) return 0;
-  const done = trace.steps.filter((step) => isTerminalStatus(step.status)).length;
+  const done = trace.steps.filter((step) =>
+    isTerminalStatus(step.status),
+  ).length;
   return done / trace.steps.length;
 }
 
@@ -107,10 +112,19 @@ export interface RunDelta {
   readonly newlyPassed: string[];
 }
 
-export function compareRuns(left: ExecutionTrace, right: ExecutionTrace): RunDelta {
-  const leftStatuses = new Map(left.steps.map((step) => [step.stepId, step.status]));
-  const rightStatuses = new Map(right.steps.map((step) => [step.stepId, step.status]));
-  const ids = [...new Set([...leftStatuses.keys(), ...rightStatuses.keys()])].sort();
+export function compareRuns(
+  left: ExecutionTrace,
+  right: ExecutionTrace,
+): RunDelta {
+  const leftStatuses = new Map(
+    left.steps.map((step) => [step.stepId, step.status]),
+  );
+  const rightStatuses = new Map(
+    right.steps.map((step) => [step.stepId, step.status]),
+  );
+  const ids = [
+    ...new Set([...leftStatuses.keys(), ...rightStatuses.keys()]),
+  ].sort();
   const newlyFailed: string[] = [];
   const newlyPassed: string[] = [];
   for (const id of ids) {
@@ -118,7 +132,8 @@ export function compareRuns(left: ExecutionTrace, right: ExecutionTrace): RunDel
     const after = rightStatuses.get(id) ?? StepStatus.PENDING;
     if (before === after) continue;
     if (after === StepStatus.FAILED) newlyFailed.push(id);
-    if (before === StepStatus.FAILED && after === StepStatus.OK) newlyPassed.push(id);
+    if (before === StepStatus.FAILED && after === StepStatus.OK)
+      newlyPassed.push(id);
   }
   return {
     statusChanged: left.status !== right.status,
@@ -153,7 +168,9 @@ export function latestRun(runs: readonly RunRecord[]): RunRecord | null {
   return [...runs].sort((left, right) => right.sequence - left.sequence)[0];
 }
 
-export function runCounts(runs: readonly RunRecord[]): Record<RunStatus, number> {
+export function runCounts(
+  runs: readonly RunRecord[],
+): Record<RunStatus, number> {
   const counts = {
     running: 0,
     succeeded: 0,
@@ -169,7 +186,9 @@ export function averageTicks(runs: readonly RunRecord[]): number {
     .map((record) => record.trace?.ticks)
     .filter((value): value is number => value !== undefined);
   if (durations.length === 0) return 0;
-  return durations.reduce((total, value) => total + value, 0) / durations.length;
+  return (
+    durations.reduce((total, value) => total + value, 0) / durations.length
+  );
 }
 
 export function failingStepIds(trace: ExecutionTrace): string[] {
