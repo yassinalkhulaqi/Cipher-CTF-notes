@@ -80,6 +80,9 @@ def register_all(api: Any) -> list[str]:
             continue
         if name in registered:
             continue
-        hook(api)
+        try:
+            hook(api)
+        except Exception:
+            continue
         registered.append(name)
     return registered

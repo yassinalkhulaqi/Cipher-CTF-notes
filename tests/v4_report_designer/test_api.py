@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Any
 
 import pytest
@@ -45,7 +45,7 @@ def fixture_api(
 ) -> tuple[ReportApi, EventBus, InMemoryOutbox, Clock]:
     outbox = InMemoryOutbox()
     bus = EventBus(outbox=outbox)
-    clock = Clock(frozen_at=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC))
+    clock = Clock(frozen_at=datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc))
     api = build_api(
         capabilities=capabilities or CapabilitySet.full(),
         gate=gate or FeatureGate(CapabilitySet.full()),

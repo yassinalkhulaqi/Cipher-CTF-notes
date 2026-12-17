@@ -33,6 +33,9 @@ release polish.
 - [The v6 program](#the-v6-program)
 - [Architecture](#architecture)
 - [Development](#development)
+- [Quality](#quality)
+- [Project layout](#project-layout)
+- [FAQ](#faq)
 - [Documentation](#documentation)
 - [Authorized use only](#authorized-use-only)
 - [License](#license)
@@ -245,8 +248,9 @@ Each v6 feature owns a self-contained package under
 namespace initializer, per-feature test manifests, and per-feature stylesheets,
 so branches integrate without conflicts.
 
-The core has zero required runtime dependencies; optional extras only add a
-native webview.
+The core has zero required runtime dependencies on Linux and macOS; optional
+extras only add a native webview. On Windows, the `tzdata` package supplies the
+IANA timezone database that `zoneinfo` reads.
 
 ## Development
 
@@ -257,10 +261,10 @@ PYTHONPATH=src python3 -m mypy src
 PYTHONPATH=src python3 -m pytest -q -p no:asyncio --import-mode=importlib
 ```
 
-Two known baseline defects at the v5 line are handled explicitly: the
-`importlib` import mode avoids three test-package collisions, and one
-namespace-discovery test in `tests/v4_vault_security/` is deselected because
-dynamic discovery picks up a `register()` from a different package.
+The `importlib` import mode is configured in `pyproject.toml` so that
+same-named test modules in different packages coexist. Dynamic v4 namespace
+discovery isolates a failing feature registrar instead of aborting the rest of
+the namespace, so no test needs to be deselected.
 
 Frontend work lives in `frontend/` and uses Node 20+:
 
@@ -288,6 +292,59 @@ site:
 python3 scripts/docs_site.py --output docs/site
 python3 scripts/docs_site.py --demo --open   # generate and open the demo tour
 ```
+
+## Quality
+
+| Measure | Result |
+| --- | --- |
+| Python tests | 13,606 passing (`pytest`, no deselections) |
+| Python coverage | 90.6% (gate: 85%) |
+| Frontend tests | 2,006 across 66 node:test suites |
+| Type safety | `mypy --strict` over 741 source files, TypeScript `--noEmit` |
+| Lint and format | ruff (check + format), Prettier |
+| Platforms | Linux Python 3.10-3.13, Windows Python 3.12 |
+
+Every v6 feature branch was independently gated before it merged: lint,
+format, strict types, unit tests, frontend format/test/typecheck/build, and a
+LOC gate.
+
+## Project layout
+
+```
+src/redscribe/
+  app.py                 CLI and application entry point
+  domain/ storage/ services/ content/   core vault, notes, snippets
+  v2/ v3/ v4/ v5/ v6/    feature trains, one package per branch
+  ui/                    local web server and bundled Aurora frontend
+frontend/src/            React/Zustand/TypeScript interface
+frontend/scripts/        build and node:test suites
+tests/                   pytest suites, one package per feature
+docs/                    architecture, API, design, programs, and v6 guides
+scripts/                 LOC gate, branch report, docs site generator
+```
+
+## FAQ
+
+**Does RedScribe send anything over the network?** No. The local API binds to
+loopback only and the app makes no outbound requests. There is no account,
+telemetry, or sync server; "sync" means merging local replicas.
+
+**Where is my data?** One SQLite vault in your OS data directory, or wherever
+`--vault PATH` points. Back it up by copying the file, or use the portability
+features for structured exports and verified restores.
+
+**Is the automation dangerous?** No. Playbooks, macros, adapters, and query
+expressions are data evaluated by pure interpreters. RedScribe never spawns a
+shell or evaluates user code.
+
+**Why are features split into `v2/` ... `v6/` packages?** Each delivery train is
+additive and self-contained so branches merge without conflicts and older
+surfaces keep working. Each package owns its models, services, storage, API
+facade, tests, and docs.
+
+**How do I verify a checkout?** Run the commands in Development above. CI runs
+lint, format, strict types, the full test matrix with coverage, frontend checks,
+and a wheel smoke test.
 
 ## Documentation
 

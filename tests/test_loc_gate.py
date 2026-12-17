@@ -69,6 +69,6 @@ def test_branch_gate_job_skips_main_pushes() -> None:
         "  gates:\n"
         "    name: Branch gates\n"
         "    runs-on: ubuntu-latest\n"
-        "    if: github.ref != 'refs/heads/main'"
+        "    if: startsWith(github.ref, 'refs/heads/dev/v')"
     )
     assert expected in workflow
