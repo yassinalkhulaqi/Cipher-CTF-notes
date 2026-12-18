@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "description": "Maximum median per-operation latency in milliseconds for scripts/bench.py.",
+  "budgets": {
+    "foundation.command_search": { "max_median_ms": 5.0 },
+    "foundation.event_append_batch": { "max_median_ms": 25.0 },
+    "foundation.event_digest": { "max_median_ms": 100.0 },
+    "foundation.event_query_page": { "max_median_ms": 2.0 },
+    "graph.condensation": { "max_median_ms": 40.0 },
+    "graph.index_build": { "max_median_ms": 40.0 },
+    "graph.layout": { "max_median_ms": 150.0 },
+    "graph.pagerank": { "max_median_ms": 150.0 },
+    "graph.shortest_path": { "max_median_ms": 40.0 },
+    "graph.weak_components": { "max_median_ms": 20.0 },
+    "query.cluster": { "max_median_ms": 40.0 },
+    "query.evaluate": { "max_median_ms": 40.0 },
+    "query.facets": { "max_median_ms": 50.0 },
+    "query.parse_corpus": { "max_median_ms": 5.0 },
+    "search.boolean_query": { "max_median_ms": 100.0 },
+    "search.index_build": { "max_median_ms": 1500.0 },
+    "search.phrase_query": { "max_median_ms": 100.0 },
+    "search.suggest": { "max_median_ms": 8.0 },
+    "search.term_query": { "max_median_ms": 80.0 }
+  }
+}

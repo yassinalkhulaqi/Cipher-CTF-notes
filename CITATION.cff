@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use RedScribe in your research or tooling, please cite it as below."
+title: RedScribe
+abstract: A local-first security research notebook for CTFs, pentests, and offensive-security work.
+type: software
+authors:
+  - family-names: ALkhulaqi
+    given-names: Yassin
+license: MIT
+repository-code: https://github.com/yassinalkhulaqi/Cipher-CTF-notes
+url: https://github.com/yassinalkhulaqi/Cipher-CTF-notes
+version: 1.0.0
+date-released: 2026-10-21
+keywords:
+  - ctf
+  - pentest
+  - security
+  - notebook
+  - local-first
