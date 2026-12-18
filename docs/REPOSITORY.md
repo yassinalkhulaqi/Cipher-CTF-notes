@@ -54,12 +54,13 @@ every pull request:
 | --- | --- |
 | Test matrix | Linux Python 3.10-3.13 and Windows 3.12: CLI smoke test, ruff, format, strict mypy, full pytest with an 85% coverage floor |
 | v2 contract suites | The stable API, migration, event, idempotency and LOC-gate contracts |
-| Branch gates | Size budget for `dev/v*` feature trains (`loc_gate.py`, `branch_report.py`) |
 | Frontend | Prettier, all node:test suites, production build, committed bundle check, npm audit |
 | Wheel | sdist/wheel build, isolated install, web smoke test, artifact upload |
 
 Additional workflows cover documentation deployment (Pages), releases on tags,
-CodeQL, dependency review, and scheduled security audits.
+CodeQL, dependency review, scheduled security audits, and an on-demand
+`Program gates` workflow that runs the size budget (`loc_gate.py`,
+`branch_report.py`) against any branch and baseline.
 
 ## Releases
 
