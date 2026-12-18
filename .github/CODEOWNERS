@@ -1,0 +1,8 @@
+# Every change is reviewed by the repository owner.
+* @yassinalkhulaqi
+
+# Security-sensitive surfaces get an explicit owner entry.
+/SECURITY.md @yassinalkhulaqi
+/.github/workflows/ @yassinalkhulaqi
+/scripts/security_audit.py @yassinalkhulaqi
+/src/redscribe/v6/security/ @yassinalkhulaqi
