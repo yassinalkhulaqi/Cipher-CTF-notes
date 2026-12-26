@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/yassinalkhulaqi/Cipher-CTF-notes/blob/main/SECURITY.md
+    about: Please report vulnerabilities privately, following SECURITY.md.
+  - name: Documentation
+    url: https://github.com/yassinalkhulaqi/Cipher-CTF-notes/tree/main/docs
+    about: Architecture, API, design system, and per-feature guides.
