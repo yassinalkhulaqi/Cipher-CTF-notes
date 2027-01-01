@@ -14,6 +14,7 @@ const baseTests = [
   "tree.test.ts",
   "router.test.ts",
   "commands.test.ts",
+  "graphLayout.test.ts",
   "apiClient.test.ts",
   "blocks.test.ts",
   "evidence.test.ts",
