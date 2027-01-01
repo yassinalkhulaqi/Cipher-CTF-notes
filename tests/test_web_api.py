@@ -610,3 +610,22 @@ def test_set_settings_is_the_only_strict_key_contract() -> None:
         "last_note",
         "tree_expanded",
     }
+
+
+def test_last_note_round_trips_as_integer(vault: Vault) -> None:
+    api = Api(vault)
+    note = api.handle(
+        "create_note",
+        {"title": "Remember me", "template_key": "blank", "parent_id": None},
+    )
+
+    api.handle("set_settings", {"last_note": note["id"]})
+    boot = api.handle("boot", {})
+    assert boot["last_note"] == note["id"]
+    assert isinstance(boot["last_note"], int)
+
+    # The web client must send an integer; numeric strings are rejected so the
+    # contract stays explicit (a string value caused a 400 and lost the pref).
+    with pytest.raises(ApiError) as exc_info:
+        api.handle("set_settings", {"last_note": str(note["id"])})
+    assert exc_info.value.status == 400

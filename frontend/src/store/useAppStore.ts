@@ -239,7 +239,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
       saveState: "idle",
       expanded,
     });
-    persist({ last_note: String(id) });
+    // The API contract types last_note as an integer; sending a string made
+    // set_settings reject the value (400), so the last note never persisted.
+    persist({ last_note: id });
   },
 
   closeNote: async () => {
