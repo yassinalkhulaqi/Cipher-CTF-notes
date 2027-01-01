@@ -122,6 +122,20 @@ export interface ExportPayload {
   mime: string;
 }
 
+export interface BackupInfo {
+  filename: string;
+  kind: "automatic" | "migration" | "manual" | string;
+  size_bytes: number;
+  modified_at: string;
+}
+
+export interface RestoreResult {
+  restored: string;
+  safety_backup: string;
+  source_version: number;
+  schema_version: number;
+}
+
 export interface VersionSummary {
   id: number;
   created_at: string;
