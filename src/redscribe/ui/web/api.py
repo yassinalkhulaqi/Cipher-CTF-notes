@@ -211,6 +211,8 @@ class Api:
             "restore_version": self.restore_version,
             "rebuild_search_index": self.rebuild_search_index,
             "backup_vault": self.backup_vault,
+            "list_backups": self.list_backups,
+            "restore_backup": self.restore_backup,
             "search": self.search,
             "quick_jump": self.quick_jump,
             "recent_notes": self.recent_notes,
@@ -546,6 +548,20 @@ class Api:
             LOGGER.exception("Backup failed")
             raise ApiError("Backup failed", status=500) from exc
         return {"filename": target.name}
+
+    def list_backups(self, body: dict[str, Any]) -> dict[str, Any]:
+        return {"backups": self._vault.list_backups()}
+
+    def restore_backup(self, body: dict[str, Any]) -> dict[str, Any]:
+        filename = _require_str(body, "filename")
+        try:
+            return self._vault.restore_backup(filename)
+        except ValueError as exc:
+            message = str(exc)
+            lowered = message.lower()
+            if "not found" in lowered or "escapes" in lowered or "invalid backup" in lowered:
+                raise ApiError(message, status=404, code=ApiErrorCode.NOT_FOUND) from exc
+            raise ApiError(message, status=409, code=ApiErrorCode.INVALID_STATE) from exc
 
     # ------------------------------------------------------------------
     # Listing, search, dashboards

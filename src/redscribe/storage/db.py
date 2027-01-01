@@ -1439,6 +1439,148 @@ class Vault:
             target = self.backup_to(Path(directory) / "vault.db")
             return target.read_bytes()
 
+    # ------------------------------------------------------------------
+    # Backup discovery and restore
+    # ------------------------------------------------------------------
+
+    def backups_directory(self) -> Path | None:
+        """Return the directory that holds automatic and safety backups."""
+        if self.path is None:
+            return None
+        return self.path.resolve().parent / "backups"
+
+    @staticmethod
+    def _backup_kind(filename: str) -> str:
+        if filename.startswith("pre-migration-"):
+            return "migration"
+        if filename.startswith("vault-"):
+            return "automatic"
+        return "manual"
+
+    def list_backups(self) -> list[dict[str, object]]:
+        """List restorable ``.db`` snapshots in the backups directory.
+
+        Only regular files directly inside the managed ``backups/`` folder are
+        listed; the result is newest-first.
+        """
+        directory = self.backups_directory()
+        if directory is None or not directory.is_dir():
+            return []
+        items: list[tuple[float, dict[str, object]]] = []
+        for candidate in directory.iterdir():
+            if not candidate.is_file() or candidate.suffix != ".db":
+                continue
+            try:
+                stat = candidate.stat()
+            except OSError:
+                continue
+            items.append(
+                (
+                    stat.st_mtime,
+                    {
+                        "filename": candidate.name,
+                        "kind": self._backup_kind(candidate.name),
+                        "size_bytes": stat.st_size,
+                        "modified_at": datetime.fromtimestamp(
+                            stat.st_mtime, tz=timezone.utc
+                        ).isoformat(),
+                    },
+                )
+            )
+        items.sort(key=lambda item: item[0], reverse=True)
+        return [entry for _mtime, entry in items]
+
+    def _resolve_backup_file(self, filename: str) -> Path:
+        """Resolve a backup name to a safe, direct child of ``backups/``."""
+        if (
+            not isinstance(filename, str)
+            or not filename
+            or filename in {".", ".."}
+            or "/" in filename
+            or "\\" in filename
+            or "\x00" in filename
+        ):
+            raise ValueError("Invalid backup filename")
+        directory = self.backups_directory()
+        if directory is None:
+            raise ValueError("Backups are unavailable for an in-memory vault")
+        root = directory.resolve()
+        candidate = (root / filename).resolve()
+        if candidate.is_symlink() or not candidate.is_relative_to(root):
+            raise ValueError("Backup path escapes the backups directory")
+        if candidate.suffix != ".db" or not candidate.is_file():
+            raise ValueError("Backup file not found")
+        return candidate
+
+    @staticmethod
+    def _validate_backup_file(path: Path) -> int:
+        """Validate a candidate snapshot and return its schema version."""
+        connection = sqlite3.connect(str(path))
+        try:
+            try:
+                integrity = connection.execute("PRAGMA integrity_check").fetchone()
+                if integrity is None or str(integrity[0]).lower() != "ok":
+                    raise ValueError("Backup failed the SQLite integrity check")
+                tables = {
+                    str(row[0])
+                    for row in connection.execute(
+                        "SELECT name FROM sqlite_master WHERE type = 'table'"
+                    ).fetchall()
+                }
+                version_row = connection.execute("PRAGMA user_version").fetchone()
+            except sqlite3.DatabaseError as exc:
+                raise ValueError(f"Backup is not a readable SQLite database: {exc}") from exc
+            if "nodes" not in tables:
+                raise ValueError("Backup is not a RedScribe vault (missing nodes table)")
+            return int(version_row[0]) if version_row is not None else 0
+        finally:
+            connection.close()
+
+    def restore_backup(self, filename: str) -> dict[str, object]:
+        """Restore a backup snapshot into this vault.
+
+        The current database is first copied to a fresh automatic backup as an
+        undo point. The chosen snapshot is then copied into the live connection
+        with SQLite's online backup API, after which pragmas, migrations, the
+        search index and caches are brought up to date.
+        """
+        source = self._resolve_backup_file(filename)
+        source_version = self._validate_backup_file(source)
+        if source_version > SCHEMA_VERSION:
+            raise ValueError(
+                f"Backup uses schema v{source_version}, newer than this build "
+                f"(v{SCHEMA_VERSION}); upgrade RedScribe before restoring it"
+            )
+
+        safety = self.backup_to_auto()
+
+        # Never overwrite while a transaction is open on the destination.
+        with contextlib.suppress(sqlite3.DatabaseError):
+            self._connection.rollback()
+
+        source_connection = sqlite3.connect(str(source))
+        try:
+            source_connection.backup(self._connection)
+        finally:
+            source_connection.close()
+
+        # The file-level settings and schema may have been replaced.
+        self._configure()
+        self._init_schema()
+        if self.fts_enabled:
+            self._init_fts()
+        self._stats_cache = None
+        self._tag_cache = None
+        self._flag_cache = {}
+        self._settings_changes = 0
+
+        return {
+            "restored": source.name,
+            "safety_backup": safety.name,
+            "source_version": source_version,
+            "schema_version": self.schema_version,
+        }
+
     def checkpoint(self, *, mode: str = "TRUNCATE") -> CheckpointResult:
         """Checkpoint the write-ahead log and return SQLite's counters."""
         normalized = validate_checkpoint_mode(mode)
