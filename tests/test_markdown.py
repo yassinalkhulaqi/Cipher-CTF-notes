@@ -249,3 +249,32 @@ def test_render_document_exposes_body_toc_and_full_document() -> None:
     assert document.document_html.startswith("<!doctype html>")
     assert '<nav class="toc"' in document.document_html
     assert "<title>Doc</title>" in document.document_html
+
+
+_XSS_PAYLOADS = (
+    "<script>alert(1)</script>",
+    "<img src=x onerror=alert(1)>",
+    "<svg/onload=alert(1)>",
+    "<iframe src='javascript:alert(1)'></iframe>",
+    "[click](javascript:alert(1))",
+    "[click](  javascript:alert(1))",
+    "[click](java\tscript:alert(1))",
+    "[click](data:text/html,<script>alert(1)</script>)",
+    "[click](&#106;avascript:alert(1))",
+)
+
+
+def test_markdown_neutralizes_xss_vectors() -> None:
+    for payload in _XSS_PAYLOADS:
+        rendered = render_markdown_body(payload)
+        lowered = rendered.lower()
+        # No raw dangerous tags survive.
+        for tag in ("<script", "<img", "<svg", "<iframe", "<object"):
+            assert tag not in lowered, f"{tag} survived in {payload!r}: {rendered}"
+        # No executable URL reaches an href attribute.
+        assert 'href="javascript:' not in lowered
+        assert 'href="data:' not in lowered
+
+    # Raw HTML is escaped rather than dropped silently.
+    escaped = render_markdown_body("<img src=x onerror=alert(1)>")
+    assert "&lt;img" in escaped

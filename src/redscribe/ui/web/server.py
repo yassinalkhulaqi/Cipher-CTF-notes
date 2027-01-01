@@ -40,6 +40,7 @@ from redscribe.ui.web.security import (
     AuthRateLimiter,
     content_disposition,
     inject_script_nonce,
+    redact_secrets,
     safe_download_filename,
     safe_mime_type,
     safe_static_path,
@@ -598,4 +599,8 @@ class _RequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        LOGGER.debug("HTTP %s %s", self.address_string(), fmt % args)
+        try:
+            message = fmt % args
+        except (TypeError, ValueError):
+            message = f"{fmt} {args!r}"
+        LOGGER.debug("HTTP %s %s", self.address_string(), redact_secrets(message))
