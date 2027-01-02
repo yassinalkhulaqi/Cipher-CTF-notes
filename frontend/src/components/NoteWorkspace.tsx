@@ -59,14 +59,7 @@ import { StatusIcon } from "./StatusIcon";
 import { ScrollProgress } from "../motion/ScrollProgress";
 import { useAppStore } from "../store/useAppStore";
 import { useUiStore } from "../store/useUiStore";
-import {
-  copyText,
-  downloadText,
-  modLabel,
-  plural,
-  wordCount,
-} from "../lib/utils";
-import { readingTime } from "../lib/ux";
+import { copyText, downloadText, modLabel } from "../lib/utils";
 import { STATUS_LABEL } from "../lib/constants";
 import { Breadcrumbs } from "./workspace/Breadcrumbs";
 import { ToolButton } from "./workspace/ToolButton";
@@ -124,7 +117,6 @@ export function NoteWorkspace() {
     draft,
     Boolean(note) && effectiveView !== "editor",
   );
-  const words = wordCount(draft);
 
   const crumbs = useMemo(() => {
     if (!note) return [];
@@ -706,9 +698,6 @@ export function NoteWorkspace() {
                 openFind("find"),
               )}
             </div>
-            <span className="pane-meta">
-              {plural(words, "word")} · {readingTime(draft)}
-            </span>
             <button
               type="button"
               className="icon-btn sm pane-copy"

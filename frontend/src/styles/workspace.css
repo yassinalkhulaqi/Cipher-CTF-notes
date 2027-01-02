@@ -911,6 +911,16 @@
   gap: 0;
   margin-left: 8px;
   min-width: 0;
+  flex: 1 1 auto;
+  /* In split view with the inspector open the pane can be narrower than the
+     button row; scroll internally instead of painting over the pane meta. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.format-toolbar::-webkit-scrollbar {
+  display: none;
 }
 
 .tool-btn {
@@ -953,6 +963,7 @@
 }
 
 .pane-copy {
+  flex: none;
   margin-left: 3px;
 }
 
