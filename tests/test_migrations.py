@@ -170,9 +170,22 @@ def test_pre_migration_backup_failure_aborts_without_migrating(
         raise OSError("simulated backup failure")
 
     monkeypatch.setattr(Vault, "backup_to", fail_backup)
+    opened: list[sqlite3.Connection] = []
+    real_connect = sqlite3.connect
+
+    def tracking_connect(*args: object, **kwargs: object) -> sqlite3.Connection:
+        connection = real_connect(*args, **kwargs)
+        opened.append(connection)
+        return connection
+
+    monkeypatch.setattr(sqlite3, "connect", tracking_connect)
 
     with pytest.raises(OSError, match="simulated backup failure"):
         Vault(path)
+    monkeypatch.undo()
+    assert opened
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        opened[-1].execute("SELECT 1")
 
     connection = sqlite3.connect(str(path))
     try:

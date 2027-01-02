@@ -128,11 +128,18 @@ class Vault:
         self._tag_cache: tuple[int, list[TagCount]] | None = None
         self._flag_cache: dict[int, tuple[int, list[FlagHit]]] = {}
         self._settings_changes = 0
-        self._configure()
-        self._init_schema()
-        self.fts_enabled = False
-        if enable_fts:
-            self._init_fts()
+        try:
+            self._configure()
+            self._init_schema()
+            self.fts_enabled = False
+            if enable_fts:
+                self._init_fts()
+        except BaseException:
+            # Initialization can fail closed (for example when the safety
+            # backup before a migration cannot be written). Close the SQLite
+            # handle before propagating so no connection is leaked.
+            self.close()
+            raise
 
     @property
     def content_revision(self) -> int:
