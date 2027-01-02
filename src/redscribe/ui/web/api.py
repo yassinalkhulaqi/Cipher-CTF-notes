@@ -9,10 +9,14 @@ from the storage layer without modification.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import dataclasses
 import logging
+import tempfile
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from redscribe import __version__
 from redscribe.content.markdown import render_html, render_markdown_body
@@ -213,6 +217,7 @@ class Api:
             "backup_vault": self.backup_vault,
             "list_backups": self.list_backups,
             "restore_backup": self.restore_backup,
+            "import_document": self.import_document,
             "search": self.search,
             "quick_jump": self.quick_jump,
             "recent_notes": self.recent_notes,
@@ -562,6 +567,41 @@ class Api:
             if "not found" in lowered or "escapes" in lowered or "invalid backup" in lowered:
                 raise ApiError(message, status=404, code=ApiErrorCode.NOT_FOUND) from exc
             raise ApiError(message, status=409, code=ApiErrorCode.INVALID_STATE) from exc
+
+    _IMPORT_SUFFIXES: ClassVar[frozenset[str]] = frozenset(
+        {".ctb", ".ctd", ".md", ".markdown", ".txt"}
+    )
+
+    def import_document(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Import an uploaded document (CherryTree or Markdown) from base64."""
+        filename = _require_str(body, "filename")
+        encoded = _require_str(body, "content_base64")
+        parent_id = _optional_int(body, "parent_id")
+        suffix = Path(filename).suffix.lower()
+        if suffix not in self._IMPORT_SUFFIXES:
+            raise ApiError(
+                "Unsupported file type; choose a .ctb, .ctd, .md or .txt file",
+                status=400,
+            )
+        try:
+            data = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ApiError("The file content was not valid base64", status=400) from exc
+        if not data:
+            raise ApiError("The selected file is empty", status=400)
+
+        with tempfile.TemporaryDirectory(prefix="redscribe-import-") as directory:
+            target = Path(directory) / f"document{suffix}"
+            target.write_bytes(data)
+            if suffix in {".ctb", ".ctd"}:
+                from redscribe.content.cherrytree import import_cherrytree
+
+                result = import_cherrytree(self._vault, target, parent_id=parent_id)
+                return result.as_dict()
+            from redscribe.services.importer import import_markdown_files
+
+            nodes = import_markdown_files(self._vault, [target], parent_id)
+            return {"kind": "markdown", "imported_files": len(nodes)}
 
     # ------------------------------------------------------------------
     # Listing, search, dashboards

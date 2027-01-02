@@ -145,6 +145,23 @@ def _build_parser() -> argparse.ArgumentParser:
     migrate = commands.add_parser("migrate", help="Apply schema migrations and rebuild search.")
     _add_shared_arguments(migrate, subcommand=True)
     migrate.add_argument("--json", action="store_true", help="Print the report as JSON.")
+
+    import_cmd = commands.add_parser(
+        "import",
+        help="Import Markdown files/folders or a CherryTree .ctb/.ctd document.",
+    )
+    _add_shared_arguments(import_cmd, subcommand=True)
+    import_cmd.add_argument(
+        "source", type=Path, metavar="SOURCE", help="File or directory to import."
+    )
+    import_cmd.add_argument(
+        "--parent",
+        type=int,
+        default=None,
+        metavar="ID",
+        help="Folder node id to import into (defaults to the vault root).",
+    )
+    import_cmd.add_argument("--json", action="store_true", help="Print the result as JSON.")
     return parser
 
 
@@ -220,6 +237,50 @@ def _run_migrate(args: argparse.Namespace) -> int:
     return result.exit_code
 
 
+def _run_import(args: argparse.Namespace) -> int:
+    from redscribe.content.cherrytree import import_cherrytree
+    from redscribe.services.importer import import_directory, import_markdown_files
+
+    source: Path = args.source
+    parent_id = getattr(args, "parent", None)
+    vault_path = _vault_path(args.vault)
+    with Vault(vault_path) as vault:
+        if source.is_dir():
+            folder, count = import_directory(vault, source, parent_id)
+            result: dict[str, object] = {
+                "source": str(source),
+                "kind": "markdown-directory",
+                "imported_files": count,
+                "folder": folder.title if folder is not None else None,
+            }
+        elif source.suffix.lower() in {".ctb", ".ctd"}:
+            outcome = import_cherrytree(vault, source, parent_id=parent_id)
+            result = {"source": str(source), **outcome.as_dict()}
+        else:
+            nodes = import_markdown_files(vault, [source], parent_id)
+            result = {
+                "source": str(source),
+                "kind": "markdown",
+                "imported_files": len(nodes),
+            }
+    if getattr(args, "json", False):
+        sys.stdout.write(json.dumps(result, sort_keys=True) + "\n")
+    else:
+        if "notes" in result:
+            sys.stdout.write(
+                f"Imported CherryTree {result.get('kind', '')}: "
+                f"{result['notes']} notes, {result['folders']} folders "
+                f"({result['roots']} root nodes).\n"
+            )
+        else:
+            sys.stdout.write(
+                f"Imported {result.get('imported_files', 0)} file(s)"
+                + (f" into '{result['folder']}'." if result.get("folder") else ".")
+                + "\n"
+            )
+    return 0
+
+
 def _run(args: argparse.Namespace) -> int:
     command = getattr(args, "command", None)
     if command == "doctor":
@@ -230,6 +291,8 @@ def _run(args: argparse.Namespace) -> int:
         return _run_backup(args)
     if command == "migrate":
         return _run_migrate(args)
+    if command == "import":
+        return _run_import(args)
     return _run_web(args)
 
 

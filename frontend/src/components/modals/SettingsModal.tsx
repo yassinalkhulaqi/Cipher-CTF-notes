@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import {
   Activity,
   BookOpen,
@@ -11,6 +17,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { api, downloadVaultSqlite } from "../../lib/api";
 import { VIEW_MODES } from "../../lib/constants";
@@ -54,6 +61,7 @@ export function SettingsModal() {
   const setSyncScroll = useAppStore((state) => state.setSyncScroll);
   const setRestoreLastNote = useAppStore((state) => state.setRestoreLastNote);
   const loadDemo = useAppStore((state) => state.loadDemo);
+  const refreshTree = useAppStore((state) => state.refreshTree);
   const { mode, setMode } = useMotion();
 
   const openModal = useUiStore((state) => state.openModal);
@@ -89,6 +97,8 @@ export function SettingsModal() {
   const [backupsError, setBackupsError] = useState<string | null>(null);
   const [backupBusy, setBackupBusy] = useState(false);
   const [restoringName, setRestoringName] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const refreshBackups = useCallback(async () => {
     try {
@@ -125,6 +135,35 @@ export function SettingsModal() {
       toast("Preparing a copy of the vault…", "default");
     } catch {
       toast("Could not download the vault", "error");
+    }
+  };
+
+  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setImporting(true);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        binary += String.fromCharCode(
+          ...bytes.subarray(offset, offset + chunkSize),
+        );
+      }
+      const contentBase64 = btoa(binary);
+      const result = await api.importDocument(file.name, contentBase64);
+      await refreshTree();
+      const summary =
+        result.kind === "markdown"
+          ? `Imported ${result.imported_files ?? 0} Markdown file(s)`
+          : `Imported CherryTree: ${result.notes ?? 0} notes, ${result.folders ?? 0} folders`;
+      toast(summary, "success");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Import failed", "error");
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -317,6 +356,15 @@ export function SettingsModal() {
               <button
                 type="button"
                 className="btn ghost sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={importing}
+              >
+                <Upload />
+                {importing ? "Importing…" : "Import file"}
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm"
                 onClick={handleDownloadVault}
               >
                 <Download /> Download .db
@@ -332,6 +380,13 @@ export function SettingsModal() {
               </button>
             </div>
           </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".ctb,.ctd,.md,.markdown,.txt"
+            onChange={(event) => void handleImportFile(event)}
+            hidden
+          />
 
           <div className="backup-panel">
             <div className="backup-panel-head">
