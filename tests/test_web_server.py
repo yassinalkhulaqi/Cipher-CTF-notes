@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import threading
 from collections.abc import Iterator
@@ -30,6 +31,7 @@ from redscribe.ui.web.security import (
     AuthRateLimiter,
     content_disposition,
     content_security_policy,
+    redact_secrets,
     safe_download_filename,
     safe_mime_type,
     safe_static_path,
@@ -639,3 +641,25 @@ def test_server_rejects_conflicting_token_arguments() -> None:
     manager = TokenManager(_TOKEN)
     with pytest.raises(ValueError):
         ApiServer(("127.0.0.1", 0), _dispatch, token=_TOKEN, tokens=manager)
+
+
+def test_redact_secrets_masks_sensitive_query_parameters() -> None:
+    line = "GET /download/vault/sqlite?token=abc123SECRET&download=1 HTTP/1.1"
+    redacted = redact_secrets(line)
+    assert "abc123SECRET" not in redacted
+    assert "token=<redacted>" in redacted
+    # Non-secret query parameters survive.
+    assert "download=1" in redacted
+    assert redact_secrets("no secrets here") == "no secrets here"
+    assert redact_secrets("") == ""
+
+
+def test_debug_request_log_does_not_leak_query_token(
+    web_server: tuple[int, str], caplog: pytest.LogCaptureFixture
+) -> None:
+    port, token = web_server
+    caplog.set_level(logging.DEBUG, logger="redscribe.ui.web.server")
+    status, _headers, _body = _request(port, "GET", f"/download/note/1/md?token={token}")
+    assert status == 200
+    assert token not in caplog.text
+    assert "token=<redacted>" in caplog.text

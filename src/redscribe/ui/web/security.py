@@ -282,6 +282,25 @@ def inject_script_nonce(body: bytes, nonce: str) -> bytes:
     return _SCRIPT_OPEN_RE.sub(replacement, body)
 
 
+_SECRET_QUERY_RE: Final = re.compile(
+    r"((?:token|access_token|refresh_token|password|passwd|secret|api_key|apikey)=)"
+    r"[^&\s\"'<>]*",
+    re.IGNORECASE,
+)
+
+
+def redact_secrets(text: str) -> str:
+    """Redact secret query parameters from a request line or log message.
+
+    The download endpoints accept the session token as ``?token=`` because
+    anchors cannot send custom headers; request logging must never persist
+    that value.
+    """
+    if not text:
+        return text
+    return _SECRET_QUERY_RE.sub(r"\1<redacted>", text)
+
+
 _RESERVED_NAMES: Final = frozenset(
     {
         "CON",
