@@ -208,9 +208,14 @@ export function GraphModal() {
       maxX = Math.max(maxX, point.x);
       maxY = Math.max(maxY, point.y);
     }
-    const width = Math.max(maxX - minX, 1) + 80;
-    const height = Math.max(maxY - minY, 1) + 80;
-    return { minX: minX - 40, minY: minY - 40, width, height };
+    const width = Math.ceil(Math.max(maxX - minX, 1) + 80);
+    const height = Math.ceil(Math.max(maxY - minY, 1) + 80);
+    return {
+      minX: Math.floor(minX - 40),
+      minY: Math.floor(minY - 40),
+      width,
+      height,
+    };
   }, [visibleNodes, positions]);
 
   const selected = useMemo(
