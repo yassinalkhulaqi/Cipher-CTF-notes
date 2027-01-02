@@ -319,6 +319,23 @@ _CONTRACTS: tuple[Contract, ...] = (
         ),
     ),
     Contract(
+        "import_document",
+        "Import an uploaded CherryTree (.ctb/.ctd) or Markdown document from base64 bytes.",
+        fields=(
+            _str("filename", required=True, max_length=255),
+            _str("content_base64", required=True),
+            _int("parent_id", required=False, nullable=True),
+        ),
+        errors=(
+            ApiErrorCode.INVALID_TYPE,
+            ApiErrorCode.MISSING_FIELD,
+            ApiErrorCode.FIELD_TOO_LONG,
+            ApiErrorCode.NOT_FOUND,
+            ApiErrorCode.INVALID_STATE,
+            ApiErrorCode.INTERNAL,
+        ),
+    ),
+    Contract(
         "search",
         "Full-text search across notes.",
         fields=(_str("query", required=True),),
