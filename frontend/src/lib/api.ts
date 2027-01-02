@@ -209,6 +209,22 @@ export const api = {
   listBackups: () => call<{ backups: BackupInfo[] }>("list_backups"),
   restoreBackup: (filename: string) =>
     call<RestoreResult>("restore_backup", { filename }),
+  importDocument: (
+    filename: string,
+    contentBase64: string,
+    parentId: number | null = null,
+  ) =>
+    call<{
+      kind: string;
+      notes?: number;
+      folders?: number;
+      roots?: number;
+      imported_files?: number;
+    }>("import_document", {
+      filename,
+      content_base64: contentBase64,
+      parent_id: parentId,
+    }),
   graph: () => call<VaultGraph>("graph"),
   backlinks: (id: number) => call<NoteLinks>("backlinks", { id }),
   timeline: (folderId?: number | null, limit = 50) =>

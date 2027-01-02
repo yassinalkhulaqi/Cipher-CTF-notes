@@ -8,6 +8,16 @@ All notable changes to RedScribe are documented here. The format follows
 
 ### Added
 
+- **CherryTree import (`.ctb` / `.ctd`):** import CherryTree documents from
+  the UI (Settings → Vault → Import file) or the new
+  `redscribe import SOURCE` command. The schema-tolerant reader handles the
+  SQLite `.ctb` (`node`/`children`/`codebox` tables) and XML `.ctd` formats,
+  preserves hierarchy, tags and ordering, converts the rich-text runs
+  (bold/italic/strikethrough/links/list items/code boxes) to Markdown, and
+  maps nodes-with-children to folders plus a same-named content note.
+  Password-protected or unrecognised files produce a clear, actionable error
+  asking for an unencrypted export. Markdown files/folders can also be imported
+  through the same CLI command.
 - **Crash-safe schema upgrades:** opening an older vault now writes a
   consistent snapshot to
   `backups/pre-migration-v<old>-to-v<new>-<timestamp>.db` before any schema
