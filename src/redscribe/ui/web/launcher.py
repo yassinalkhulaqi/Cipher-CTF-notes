@@ -79,9 +79,12 @@ def run(
         if demo and vault_executor.submit(vault.basic_stats).result().notes == 0:
             vault_executor.submit(seed_demo, vault).result()
         api = Api(vault, WebOverrides(theme=theme, font_size=font_size))
+        from redscribe.v6.integration import install_v6_gateway
+
+        app_dispatch = install_v6_gateway(api.handle)
 
         def dispatch(method: str, body: dict[str, Any]) -> Any:
-            future: Future[Any] = vault_executor.submit(api.handle, method, body)
+            future: Future[Any] = vault_executor.submit(app_dispatch, method, body)
             return future.result()
 
         def backup_bytes() -> bytes:

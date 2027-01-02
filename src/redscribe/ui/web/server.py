@@ -62,6 +62,7 @@ _HOST_RE = re.compile(r"^(127\.0\.0\.1|localhost)(:\d{1,5})?$", re.IGNORECASE)
 _TOKEN_PLACEHOLDER = b"__REDSCRIBE_TOKEN__"
 _NOTE_DOWNLOAD_RE = re.compile(r"/download/note/(\d+)/(md|html)")
 _V2_PREFIX = "/api/v2/"
+_V6_PREFIX = "/api/v6/"
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._:-]+$")
 _IDEMPOTENCY_KEY_RE = re.compile(r"^[A-Za-z0-9._:-]+$")
 _CONTENT_TYPES = {
@@ -252,7 +253,13 @@ class _RequestHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if not self._require_host():
             return
-        path = urlsplit(self.path).path
+        parsed = urlsplit(self.path)
+        path = parsed.path
+        if path.startswith(_V6_PREFIX):
+            if not self._authenticate(SESSION_PURPOSE):
+                return
+            self._do_v6_request(parsed, default_method="GET", body={})
+            return
         if path.startswith("/download/"):
             if self._authenticate(DOWNLOAD_PURPOSE, allow_header=False):
                 self._route_download(path)
@@ -267,6 +274,20 @@ class _RequestHandler(BaseHTTPRequestHandler):
         parsed = urlsplit(self.path)
         if parsed.path.startswith(_V2_PREFIX):
             self._do_post_v2(parsed.path)
+            return
+        if parsed.path.startswith(_V6_PREFIX):
+            content_type = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if content_type != "application/json":
+                self._send_json(
+                    {"ok": False, "error": "Content-Type must be application/json"},
+                    status=415,
+                )
+                return
+            body, error = self._read_json_body()
+            if error is not None:
+                self._send_json({"ok": False, "error": error}, status=400)
+                return
+            self._do_v6_request(parsed, default_method="POST", body=body)
             return
         method = parsed.path.removeprefix("/api/") if parsed.path.startswith("/api/") else ""
         if not method or "/" in method:
@@ -347,6 +368,47 @@ class _RequestHandler(BaseHTTPRequestHandler):
         if "Invalid JSON" in message or "must be an object" in message:
             return V2Error(400, V2ErrorCode.INVALID_JSON, message)
         return V2Error(400, V2ErrorCode.INVALID_REQUEST, message)
+
+    def _do_v6_request(
+        self,
+        parsed: Any,
+        *,
+        default_method: str,
+        body: dict[str, Any],
+    ) -> None:
+        """Dispatch one /api/v6/<slug>/<route> request through the gateway."""
+        request_id = self._request_id()
+        rest = parsed.path.removeprefix(_V6_PREFIX)
+        slug, _, route = rest.partition("/")
+        if not slug or not route:
+            failure = V2Error(404, V2ErrorCode.UNKNOWN_ROUTE, "Unknown API v6 route")
+            self._send_v2_payload(error_envelope(failure, request_id=request_id), request_id)
+            return
+        payload: dict[str, Any] = dict(body)
+        payload.setdefault("method", default_method)
+        payload["request_id"] = request_id
+        query = {
+            key: values[-1]
+            for key, values in parse_qs(parsed.query, keep_blank_values=True).items()
+            if key != _TOKEN_PARAM
+        }
+        if query:
+            existing = payload.get("query")
+            merged = dict(existing) if isinstance(existing, dict) else {}
+            merged.update(query)
+            payload["query"] = merged
+        try:
+            result = self._call_dispatch(f"v6:{slug}:{route}", payload)
+        except ApiError as exc:
+            failure = V2Error(exc.status, V2ErrorCode.INVALID_REQUEST, exc.message)
+            self._send_v2_payload(error_envelope(failure, request_id=request_id), request_id)
+            return
+        except Exception:
+            LOGGER.exception("API v6 route %s failed", parsed.path)
+            failure = V2Error(500, V2ErrorCode.INTERNAL, "Internal server error", retryable=True)
+            self._send_v2_payload(error_envelope(failure, request_id=request_id), request_id)
+            return
+        self._send_v2_payload(result, request_id)
 
     def _call_dispatch_v2(
         self,

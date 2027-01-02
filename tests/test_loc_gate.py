@@ -63,12 +63,10 @@ def test_evaluate_reports_each_shortfall() -> None:
     assert loc_gate.evaluate({"added": 4000, "tests_added": 500}, 4000, 500) == []
 
 
-def test_branch_gate_job_skips_main_pushes() -> None:
-    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    expected = (
-        "  gates:\n"
-        "    name: Branch gates\n"
-        "    runs-on: ubuntu-latest\n"
-        "    if: startsWith(github.ref, 'refs/heads/dev/v')"
-    )
-    assert expected in workflow
+def test_program_size_gates_run_on_demand_only() -> None:
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "Branch gates" not in ci
+    manual = (ROOT / ".github" / "workflows" / "program-gates.yml").read_text(encoding="utf-8")
+    assert "workflow_dispatch:" in manual
+    assert "python scripts/loc_gate.py" in manual
+    assert "python scripts/branch_report.py" in manual
