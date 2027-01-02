@@ -8,6 +8,14 @@ All notable changes to RedScribe are documented here. The format follows
 
 ### Added
 
+- **Crash-safe schema upgrades:** opening an older vault now writes a
+  consistent snapshot to
+  `backups/pre-migration-v<old>-to-v<new>-<timestamp>.db` before any schema
+  migration runs. The copy uses SQLite's online backup API (WAL-consistent),
+  carries a dedicated prefix so automatic backup rotation never removes it,
+  and a failed backup aborts the upgrade rather than migrating the only copy.
+  Brand-new and in-memory vaults create no empty snapshot.
+
 - V6 promotion: rewritten README covering the full product, an offline
   documentation site generator (`scripts/docs_site.py`) with deterministic
   output, grouped navigation, client-side search, system-aware theming, and a

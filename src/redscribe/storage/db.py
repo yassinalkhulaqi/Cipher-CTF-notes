@@ -96,6 +96,11 @@ _ALLOWED_UPDATE_FIELDS = {
     "pinned",
 }
 
+# Application tables that prove a database file already holds a vault. Used to
+# distinguish a brand-new empty file (nothing to back up) from a legacy vault
+# whose ``user_version`` may still be 0 even though its schema exists.
+_PRE_EXISTING_TABLES: tuple[str, ...] = ("nodes", "snippets", "settings", "schema_migrations")
+
 
 class Vault:
     """A local SQLite vault.
@@ -116,6 +121,9 @@ class Vault:
         )
         self._connection.row_factory = sqlite3.Row
         self._closed = False
+        # Path of the automatic safety copy taken before a schema migration,
+        # when one was required; None for fresh/in-memory/current vaults.
+        self.migration_backup: Path | None = None
         self._stats_cache: tuple[int, VaultStats] | None = None
         self._tag_cache: tuple[int, list[TagCount]] | None = None
         self._flag_cache: dict[int, tuple[int, list[FlagHit]]] = {}
@@ -173,9 +181,17 @@ class Vault:
                 f"({SCHEMA_VERSION}). Upgrade RedScribe to open it."
             )
         validate_migration_chain()
-        for migration in migrations_through(SCHEMA_VERSION):
-            if migration.version <= version:
-                continue
+        pending = [
+            migration
+            for migration in migrations_through(SCHEMA_VERSION)
+            if migration.version > version
+        ]
+        if pending and self._has_preexisting_schema():
+            # Never migrate the only copy of an existing vault without a
+            # consistent safety snapshot. A fresh database has no tables yet,
+            # so taking a backup there would only create an empty artifact.
+            self.migration_backup = self._backup_before_migration(version, SCHEMA_VERSION)
+        for migration in pending:
             try:
                 self._connection.executescript(
                     f"BEGIN IMMEDIATE;\n{migration.sql}\n"
@@ -186,6 +202,42 @@ class Vault:
                     self._connection.execute("ROLLBACK")
                 raise
         self._record_migration_history()
+
+    def _has_preexisting_schema(self) -> bool:
+        """Return whether the database already contains application tables."""
+        placeholders = ",".join("?" for _ in _PRE_EXISTING_TABLES)
+        row = self._connection.execute(
+            "SELECT 1 FROM sqlite_master "
+            f"WHERE type = 'table' AND name IN ({placeholders}) LIMIT 1",
+            _PRE_EXISTING_TABLES,
+        ).fetchone()
+        return row is not None
+
+    def _backup_before_migration(self, old_version: int, new_version: int) -> Path:
+        """Write a consistent snapshot immediately before applying migrations.
+
+        The file uses a dedicated ``pre-migration-`` prefix so the regular
+        ``vault-*.db`` backup rotation never removes it; schema upgrades are
+        rare and the snapshot is the user's rollback point.
+        """
+        if self.path is None:
+            raise RuntimeError("Cannot back up an in-memory vault before migration")
+        directory = self.path.resolve().parent / "backups"
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        prefix = f"pre-migration-v{old_version}-to-v{new_version}-{stamp}"
+        target = directory / f"{prefix}.db"
+        counter = 1
+        while target.exists():
+            target = directory / f"{prefix}-{counter}.db"
+            counter += 1
+        self.backup_to(target)
+        LOGGER.warning(
+            "Pre-migration backup (schema v%s -> v%s) written to %s",
+            old_version,
+            new_version,
+            target,
+        )
+        return target
 
     def _record_migration_history(self) -> None:
         exists = self._connection.execute(

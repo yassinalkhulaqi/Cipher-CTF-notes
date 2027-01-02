@@ -103,6 +103,93 @@ def test_legacy_vault_upgrades_to_latest(tmp_path: Path, legacy_version: int) ->
         assert [str(row["name"]) for row in rows] == [m.name for m in MIGRATIONS]
 
 
+def _insert_legacy_note(path: Path, title: str) -> None:
+    connection = sqlite3.connect(str(path))
+    try:
+        connection.execute(
+            "INSERT INTO nodes (title, created_at, updated_at) VALUES (?, ?, ?)",
+            (title, "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def test_legacy_vault_creates_pre_migration_backup(tmp_path: Path) -> None:
+    path = tmp_path / "legacy-v3.db"
+    _legacy_vault(path, 3)
+    _insert_legacy_note(path, "Note needing protection")
+
+    with Vault(path) as vault:
+        assert vault.schema_version == SCHEMA_VERSION
+        backup = vault.migration_backup
+        assert backup is not None
+        assert backup.exists()
+        assert backup.name.startswith("pre-migration-v3-to-v4-")
+        # The migrated vault kept the legacy row.
+        assert vault.get_node(1) is not None
+        assert vault.get_node(1).title == "Note needing protection"
+
+    # The snapshot is a consistent copy of the *pre-migration* database:
+    # still at schema v3 and containing the legacy note.
+    snapshot = sqlite3.connect(str(backup))
+    try:
+        assert int(snapshot.execute("PRAGMA user_version").fetchone()[0]) == 3
+        titles = {str(row[0]) for row in snapshot.execute("SELECT title FROM nodes").fetchall()}
+        assert "Note needing protection" in titles
+    finally:
+        snapshot.close()
+
+
+def test_fresh_vault_creates_no_pre_migration_backup(tmp_path: Path) -> None:
+    path = tmp_path / "fresh.db"
+    with Vault(path) as vault:
+        assert vault.migration_backup is None
+    backups = path.parent / "backups"
+    assert not backups.exists() or list(backups.glob("pre-migration-*")) == []
+
+
+def test_reopening_current_vault_creates_no_backup(tmp_path: Path) -> None:
+    path = tmp_path / "current.db"
+    with Vault(path):
+        pass
+    with Vault(path) as vault:
+        assert vault.schema_version == SCHEMA_VERSION
+        assert vault.migration_backup is None
+    backups = path.parent / "backups"
+    assert not backups.exists() or list(backups.glob("pre-migration-*")) == []
+
+
+def test_pre_migration_backup_failure_aborts_without_migrating(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "legacy-v3.db"
+    _legacy_vault(path, 3)
+
+    def fail_backup(self: Vault, destination: Path) -> Path:
+        raise OSError("simulated backup failure")
+
+    monkeypatch.setattr(Vault, "backup_to", fail_backup)
+
+    with pytest.raises(OSError, match="simulated backup failure"):
+        Vault(path)
+
+    connection = sqlite3.connect(str(path))
+    try:
+        assert int(connection.execute("PRAGMA user_version").fetchone()[0]) == 3
+    finally:
+        connection.close()
+
+
+def test_pre_migration_backup_rejects_in_memory_vault() -> None:
+    vault = Vault(":memory:")
+    try:
+        with pytest.raises(RuntimeError, match="in-memory"):
+            vault._backup_before_migration(0, SCHEMA_VERSION)
+    finally:
+        vault.close()
+
+
 def test_newer_vault_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "future.db"
     with Vault(path) as vault:
