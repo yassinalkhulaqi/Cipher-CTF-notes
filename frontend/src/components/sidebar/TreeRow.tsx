@@ -176,7 +176,7 @@ export function TreeRow({
           spellCheck={false}
         />
       ) : (
-        <span className={`node-title ${folder ? "folder" : ""}`}>
+        <span className={`node-title ${folder ? "folder" : ""}`} dir="auto">
           {node.title}
         </span>
       )}

@@ -61,6 +61,7 @@ export function MarkdownPreview({
           {html ? (
             <div
               className="markdown"
+              dir="auto"
               dangerouslySetInnerHTML={{ __html: html }}
             />
           ) : (

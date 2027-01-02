@@ -535,6 +535,7 @@ export function NoteWorkspace() {
             onKeyDown={handleTitleKey}
             spellCheck={false}
             autoComplete="off"
+            dir="auto"
             aria-label="Note title"
             placeholder="Untitled note"
           />

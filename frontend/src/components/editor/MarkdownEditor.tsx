@@ -580,6 +580,7 @@ export const MarkdownEditor = forwardRef<
         <pre
           ref={highlightRef}
           className={`editor-highlight ${composing ? "is-composing" : ""}`}
+          dir="auto"
           aria-hidden="true"
         >
           {lines.map((line, index) => (
@@ -590,6 +591,7 @@ export const MarkdownEditor = forwardRef<
       <textarea
         ref={editorRef}
         className={`editor-area ${highlighting ? "is-highlighted" : ""}`}
+        dir="auto"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
