@@ -1,27 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Flag, Network, Search, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { STATUS_LABEL } from "../../lib/constants";
+import { graphBounds, layoutGraph } from "../../lib/graphLayout";
 import type { GraphNode, VaultGraph } from "../../lib/types";
 import { useAppStore } from "../../store/useAppStore";
 import { useUiStore } from "../../store/useUiStore";
 import { StatusIcon } from "../StatusIcon";
 import { Modal } from "./Modal";
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-const REST_LENGTH = 120;
-const SETTLE_ALPHA = 0.02;
-const MAX_STEPS = 340;
-
-function initialPosition(seed: number): Point {
-  const angle = seed * 2.399963 + 0.7;
-  const radius = 40 + ((seed * 97) % 140);
-  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
-}
 
 function shortTitle(title: string): string {
   const trimmed = title.trim();
@@ -40,10 +26,6 @@ export function GraphModal() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const positionsRef = useRef<Map<number, Point>>(new Map());
-  const frameRef = useRef<number | null>(null);
-  const alphaRef = useRef(1);
-  const [positions, setPositions] = useState<Map<number, Point>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
@@ -51,8 +33,6 @@ export function GraphModal() {
       .graph()
       .then((data) => {
         if (cancelled) return;
-        positionsRef.current = new Map();
-        setPositions(new Map());
         setGraph(data);
       })
       .catch((err: unknown) => {
@@ -79,91 +59,13 @@ export function GraphModal() {
     [graph],
   );
 
-  useEffect(() => {
-    if (!graph) return;
-    const positionsMap = positionsRef.current;
-    for (const node of graph.nodes) {
-      if (!positionsMap.has(node.id)) {
-        positionsMap.set(node.id, initialPosition(positionsMap.size));
-      }
-    }
-    let frame = 0;
-    let alpha = alphaRef.current;
-
-    const tick = () => {
-      frame += 1;
-      const current = positionsRef.current;
-      const list = graph.nodes;
-      if (list.length > 1) {
-        const strength = 2400 * alpha;
-        for (let i = 0; i < list.length; i += 1) {
-          for (let j = i + 1; j < list.length; j += 1) {
-            const a = current.get(list[i].id);
-            const b = current.get(list[j].id);
-            if (!a || !b) continue;
-            const dx = a.x - b.x;
-            const dy = a.y - b.y;
-            const dist = Math.max(Math.hypot(dx, dy), 0.0001);
-            const force = (strength * strength) / dist;
-            const fx = (dx / dist) * force;
-            const fy = (dy / dist) * force;
-            a.x += fx * 0.02;
-            a.y += fy * 0.02;
-            b.x -= fx * 0.02;
-            b.y -= fy * 0.02;
-          }
-        }
-        for (const edge of graph.edges) {
-          if (!edge.resolved) continue;
-          const a = current.get(edge.source);
-          const b = current.get(edge.target);
-          if (!a || !b) continue;
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const dist = Math.max(Math.hypot(dx, dy), 0.0001);
-          const force = ((dist - REST_LENGTH) / dist) * 70 * alpha;
-          a.x += dx * force;
-          a.y += dy * force;
-          b.x -= dx * force;
-          b.y -= dy * force;
-        }
-        let centroidX = 0;
-        let centroidY = 0;
-        for (const node of list) {
-          const point = current.get(node.id);
-          if (point) {
-            centroidX += point.x;
-            centroidY += point.y;
-          }
-        }
-        centroidX /= list.length;
-        centroidY /= list.length;
-        for (const node of list) {
-          const point = current.get(node.id);
-          if (!point) continue;
-          point.x += (centroidX - point.x) * 0.012 * alpha;
-          point.y += (centroidY - point.y) * 0.012 * alpha;
-        }
-      }
-      alphaRef.current = alpha;
-      alpha = Math.max(0, alpha - 0.006);
-      setPositions(new Map(current));
-      if (alpha > SETTLE_ALPHA && frame < MAX_STEPS) {
-        frameRef.current = window.requestAnimationFrame(tick);
-        return;
-      }
-      frameRef.current = null;
-      alphaRef.current = 0;
-      setPositions(new Map(current));
-    };
-
-    frameRef.current = window.requestAnimationFrame(tick);
-    return () => {
-      if (frameRef.current !== null)
-        window.cancelAnimationFrame(frameRef.current);
-      frameRef.current = null;
-    };
-  }, [graph]);
+  // The layout is a pure, bounded computation (see lib/graphLayout); computing
+  // the settled positions once avoids per-frame React state updates and the
+  // exponential overshoot of the previous in-component simulation.
+  const positions = useMemo(
+    () => layoutGraph(graph?.nodes ?? [], graph?.edges ?? []),
+    [graph],
+  );
 
   const visibleNodes = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -186,37 +88,10 @@ export function GraphModal() {
     );
   }, [graph, visibleNodes]);
 
-  const bounds = useMemo(() => {
-    let minX = 0;
-    let minY = 0;
-    let maxX = 0;
-    let maxY = 0;
-    let found = false;
-    for (const node of visibleNodes) {
-      const point = positions.get(node.id);
-      if (!point) continue;
-      if (!found) {
-        minX = point.x;
-        minY = point.y;
-        maxX = point.x;
-        maxY = point.y;
-        found = true;
-        continue;
-      }
-      minX = Math.min(minX, point.x);
-      minY = Math.min(minY, point.y);
-      maxX = Math.max(maxX, point.x);
-      maxY = Math.max(maxY, point.y);
-    }
-    const width = Math.ceil(Math.max(maxX - minX, 1) + 80);
-    const height = Math.ceil(Math.max(maxY - minY, 1) + 80);
-    return {
-      minX: Math.floor(minX - 40),
-      minY: Math.floor(minY - 40),
-      width,
-      height,
-    };
-  }, [visibleNodes, positions]);
+  const bounds = useMemo(
+    () => graphBounds(positions, visibleNodes),
+    [positions, visibleNodes],
+  );
 
   const selected = useMemo(
     () => visibleNodes.find((node) => node.id === selectedId) ?? null,
@@ -306,7 +181,7 @@ export function GraphModal() {
                 {visibleNodes.length > 0 ? (
                   <svg
                     className="graph-canvas"
-                    viewBox={`0 0 ${bounds.width} ${bounds.height}`}
+                    viewBox={bounds.viewBox}
                     role="img"
                     aria-label="Vault knowledge graph"
                     onClick={() => setSelectedId(null)}
