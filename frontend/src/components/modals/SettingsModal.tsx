@@ -1,20 +1,45 @@
+import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
   BookOpen,
+  Database,
+  Download,
   Moon,
+  RotateCcw,
   Settings,
   ShieldCheck,
   Sparkles,
   Sun,
   Trash2,
 } from "lucide-react";
+import { api, downloadVaultSqlite } from "../../lib/api";
 import { VIEW_MODES } from "../../lib/constants";
-import type { ViewMode } from "../../lib/types";
+import { formatDate } from "../../lib/utils";
+import type { BackupInfo, ViewMode } from "../../lib/types";
 import { useMotion } from "../../motion/MotionProvider";
 import { MOTION_MODE_LABEL, type MotionMode } from "../../motion/preferences";
 import { useAppStore } from "../../store/useAppStore";
 import { useUiStore } from "../../store/useUiStore";
 import { Modal } from "./Modal";
+
+function formatBackupSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const index = Math.min(
+    units.length - 1,
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+  );
+  const value = bytes / 1024 ** index;
+  const rounded =
+    index === 0 || value >= 100 ? Math.round(value) : value.toFixed(1);
+  return `${rounded} ${units[index]}`;
+}
+
+function backupKindLabel(kind: string): string {
+  if (kind === "migration") return "Pre-migration safety";
+  if (kind === "automatic") return "Automatic";
+  return "Manual";
+}
 
 export function SettingsModal() {
   const theme = useAppStore((state) => state.theme);
@@ -53,6 +78,72 @@ export function SettingsModal() {
             error instanceof Error
               ? error.message
               : "Could not load the demo vault",
+            "error",
+          );
+        }
+      },
+    });
+  };
+
+  const [backups, setBackups] = useState<BackupInfo[] | null>(null);
+  const [backupsError, setBackupsError] = useState<string | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [restoringName, setRestoringName] = useState<string | null>(null);
+
+  const refreshBackups = useCallback(async () => {
+    try {
+      const result = await api.listBackups();
+      setBackups(result.backups);
+      setBackupsError(null);
+    } catch (error) {
+      setBackupsError(
+        error instanceof Error ? error.message : "Could not list backups",
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshBackups();
+  }, [refreshBackups]);
+
+  const handleBackupNow = async () => {
+    setBackupBusy(true);
+    try {
+      const result = await api.backupVault();
+      toast(`Backup saved: ${result.filename}`, "success");
+      await refreshBackups();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Backup failed", "error");
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleDownloadVault = () => {
+    try {
+      downloadVaultSqlite();
+      toast("Preparing a copy of the vault…", "default");
+    } catch {
+      toast("Could not download the vault", "error");
+    }
+  };
+
+  const handleRestore = (backup: BackupInfo) => {
+    askConfirm({
+      title: "Restore this backup?",
+      message: `“${backup.filename}” will replace the current vault contents. A safety backup of the current vault is created first, then the app reloads.`,
+      confirmLabel: "Restore and reload",
+      danger: true,
+      action: async () => {
+        setRestoringName(backup.filename);
+        try {
+          const result = await api.restoreBackup(backup.filename);
+          toast(`Restored ${result.restored}. Reloading…`, "success");
+          window.setTimeout(() => window.location.reload(), 900);
+        } catch (error) {
+          setRestoringName(null);
+          toast(
+            error instanceof Error ? error.message : "Restore failed",
             "error",
           );
         }
@@ -209,17 +300,88 @@ export function SettingsModal() {
             <ShieldCheck />
             {boot?.vault_path ?? "Loading…"}
           </div>
-          <div className="settings-actions">
-            <button type="button" className="btn ghost sm" onClick={demo}>
-              <Sparkles /> Add sample workspace
-            </button>
-            <button
-              type="button"
-              className="btn ghost sm"
-              onClick={() => openModal("trash")}
-            >
-              <Trash2 /> Open trash
-            </button>
+          <div className="vault-actions">
+            <div className="settings-actions">
+              <button type="button" className="btn ghost sm" onClick={demo}>
+                <Sparkles /> Add sample workspace
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => openModal("trash")}
+              >
+                <Trash2 /> Open trash
+              </button>
+            </div>
+            <div className="settings-actions">
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={handleDownloadVault}
+              >
+                <Download /> Download .db
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => void handleBackupNow()}
+                disabled={backupBusy}
+              >
+                <Database />
+                {backupBusy ? "Backing up…" : "Back up now"}
+              </button>
+            </div>
+          </div>
+
+          <div className="backup-panel">
+            <div className="backup-panel-head">
+              <h4>Backups &amp; restore</h4>
+              <span>
+                Snapshots are stored in a local backups/ folder next to the
+                vault.
+              </span>
+            </div>
+            {backupsError ? (
+              <p className="backup-error">{backupsError}</p>
+            ) : null}
+            {backups === null && !backupsError ? (
+              <p className="backup-hint">Loading backups…</p>
+            ) : null}
+            {backups && backups.length === 0 ? (
+              <p className="backup-hint">
+                No backups yet. Use “Back up now”; emptying the trash and schema
+                upgrades also create safety copies automatically.
+              </p>
+            ) : null}
+            {backups && backups.length > 0 ? (
+              <ul className="backup-list">
+                {backups.map((backup) => (
+                  <li key={backup.filename} className="backup-item">
+                    <div className="backup-meta">
+                      <span className="backup-name" title={backup.filename}>
+                        {backup.filename}
+                      </span>
+                      <span className="backup-sub">
+                        {backupKindLabel(backup.kind)} ·{" "}
+                        {formatBackupSize(backup.size_bytes)} ·{" "}
+                        {formatDate(backup.modified_at, true)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn ghost sm backup-restore"
+                      disabled={restoringName !== null}
+                      onClick={() => handleRestore(backup)}
+                    >
+                      <RotateCcw />
+                      {restoringName === backup.filename
+                        ? "Restoring…"
+                        : "Restore"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         </section>
       </div>

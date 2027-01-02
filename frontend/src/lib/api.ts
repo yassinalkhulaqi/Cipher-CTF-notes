@@ -1,4 +1,5 @@
 import type {
+  BackupInfo,
   BootData,
   ExportPayload,
   FlagHit,
@@ -7,6 +8,7 @@ import type {
   NodeDetail,
   NodeSummary,
   NoteLinks,
+  RestoreResult,
   SearchHit,
   Settings,
   Snippet,
@@ -203,6 +205,10 @@ export const api = {
   exportNoteHtml: (id: number) =>
     call<ExportPayload>("export_note_html", { id }),
   exportVaultHtml: () => call<ExportPayload>("export_vault_html"),
+  backupVault: () => call<{ filename: string }>("backup_vault"),
+  listBackups: () => call<{ backups: BackupInfo[] }>("list_backups"),
+  restoreBackup: (filename: string) =>
+    call<RestoreResult>("restore_backup", { filename }),
   graph: () => call<VaultGraph>("graph"),
   backlinks: (id: number) => call<NoteLinks>("backlinks", { id }),
   timeline: (folderId?: number | null, limit = 50) =>

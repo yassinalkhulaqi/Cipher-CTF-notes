@@ -305,6 +305,19 @@ _CONTRACTS: tuple[Contract, ...] = (
     ),
     Contract("rebuild_search_index", "Rebuild the full-text search index."),
     Contract("backup_vault", "Write an automatic vault backup.", errors=(ApiErrorCode.INTERNAL,)),
+    Contract("list_backups", "List restorable local backup snapshots."),
+    Contract(
+        "restore_backup",
+        "Restore the vault from a named backup snapshot.",
+        fields=(_str("filename", required=True, max_length=255),),
+        errors=(
+            ApiErrorCode.INVALID_TYPE,
+            ApiErrorCode.MISSING_FIELD,
+            ApiErrorCode.NOT_FOUND,
+            ApiErrorCode.INVALID_STATE,
+            ApiErrorCode.INTERNAL,
+        ),
+    ),
     Contract(
         "search",
         "Full-text search across notes.",

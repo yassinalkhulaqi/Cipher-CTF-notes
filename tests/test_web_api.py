@@ -505,6 +505,7 @@ def test_api_schema_returns_the_published_contract(vault: Vault) -> None:
         "list_snippets",
         "get_settings",
         "export_vault_html",
+        "list_backups",
         "api_health",
         "api_schema",
     ],

@@ -15,6 +15,14 @@ All notable changes to RedScribe are documented here. The format follows
   carries a dedicated prefix so automatic backup rotation never removes it,
   and a failed backup aborts the upgrade rather than migrating the only copy.
   Brand-new and in-memory vaults create no empty snapshot.
+- **Backup and restore in the UI:** Settings → Vault now lists every local
+  snapshot (automatic, pre-migration, and manual), offers **Back up now** and
+  **Download `.db`**, and can **Restore** any snapshot. Restore validates the
+  file (`integrity_check`, required schema, version), writes a safety backup of
+  the current vault first, restores through SQLite's online backup API, migrates
+  the restored schema forward, rebuilds search, and reloads the app. New
+  `list_backups` / `restore_backup` API methods are covered by the contract
+  registry and tests.
 
 - V6 promotion: rewritten README covering the full product, an offline
   documentation site generator (`scripts/docs_site.py`) with deterministic
